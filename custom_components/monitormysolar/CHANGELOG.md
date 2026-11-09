@@ -1,4 +1,26 @@
 # Changelog
+## Version 4.0.8
+Needs dongle firmware 4.5.1 or later for the new inverter clock entities; on older firmware they stay unavailable and everything else is unchanged.
+
+### Added
+- **Inverter clock entities** (`inverter_clock.py`), one set per dongle, using the dongle's `time` admin command
+  (firmware 4.5.1+):
+  - `switch.*_keep_inverter_time` — the dongle reads the inverter clock every 5 minutes and, when this is on,
+    corrects it from its own NTP time whenever it drifts more than 30 s (plain wall-clock compare, so a DST change
+    is put right on the next check; three failed corrections in a row fall back to an hourly retry).
+  - `button.*_sync_inverter_clock` — with keep on it queues an immediate check; with keep off it writes the
+    inverter clock to the dongle's time once. Refuses locally while the dongle is not NTP synced.
+  - `select.*_inverter_time_zone` — the zone the clock is kept in. Options are read from the dongle itself
+    (`timezones: true`), never hard-coded, so the list follows the firmware.
+  - `sensor.*_inverter_clock_drift` — seconds the inverter is behind (positive) or ahead of the dongle, with the
+    full status as attributes (inverter time and when it was read, dongle time, zone, NTP state, support, last
+    check / correction, corrections since boot, last error).
+  - Switch and button are unavailable on inverters the dongle can only read the clock from (`support: read`) or
+    not at all (`none`); the drift sensor still shows what it can. Replies are matched on the request id; every
+    write re-reads status 5 s later because the dongle's reply carries the previous clock read. Firmware that
+    answers `unknown` leaves all four entities unavailable until a later firmware reports 4.5.1+.
+  - Tests: `tests/test_inverter_clock.py`.
+
 ## Version 4.0.7.2
 Best with dongle firmware 4.5.0.87S3 (beta track) on ESP32-S3 dongles; everything here also runs on older firmware, the new entities simply stay absent.
 First production release since 4.0.1: it rolls up the 4.0.2B–4.0.7.2B betas, so the 4.0.6 section below (quick charge, CT settings, legacy charge times) is new to production users too.

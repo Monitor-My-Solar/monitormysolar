@@ -243,6 +243,17 @@ Firmware updates run **over MQTT** (firmware 4.3.0+ required), no dongle IP need
   </a>
 </p>
 
+## 🕒 Inverter Clock (dongle firmware 4.5.1+)
+
+Inverters drift, and after a DST change many sit an hour out, which shifts every time-based charge window. With firmware 4.5.1+ each dongle gets four entities:
+
+- **Keep inverter time** (switch): the dongle reads the inverter clock every 5 minutes and corrects it from its own NTP time when it is more than 30 s out.
+- **Inverter time zone** (select): the zone the clock is kept in; the list comes from the dongle.
+- **Sync inverter clock** (button): queues a check (keep on) or writes the clock once (keep off).
+- **Inverter clock drift** (sensor): seconds behind (positive) or ahead, with the full status as attributes.
+
+On inverters the dongle can only read the clock from, the switch and button stay unavailable. If your inverter maker's portal also sets the clock with a different zone, the two will fight — pick one.
+
 ## 🤝 Multi-Inverter Setup
 
 ### Automatic Synchronization

@@ -7,6 +7,7 @@ from homeassistant.helpers.event import (
 from .const import DOMAIN, ENTITIES, LOGGER
 from .coordinator import MonitorMySolarEntry
 from .entity import MonitorMySolarEntity
+from .inverter_clock import build_entities as build_inverter_clock_entities
 
 async def async_setup_entry(hass, entry: MonitorMySolarEntry, async_add_entities):
     coordinator = entry.runtime_data
@@ -46,6 +47,9 @@ async def async_setup_entry(hass, entry: MonitorMySolarEntry, async_add_entities
                         )
                 except Exception as e:
                     LOGGER.error(f"Error setting up button {button} for dongle {dongle_id}: {e}")
+
+    # Inverter clock (dongle fw 4.5.1+): starts unavailable until the dongle answers.
+    entities.extend(build_inverter_clock_entities(hass, entry, "button"))
 
     async_add_entities(entities, True)
 

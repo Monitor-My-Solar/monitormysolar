@@ -10,6 +10,7 @@ from homeassistant.const import (
 from .const import DOMAIN, ENTITIES, LOGGER
 from .coordinator import MonitorMySolarEntry
 from .entity import MonitorMySolarEntity
+from .inverter_clock import build_entities as build_inverter_clock_entities
 
 
 def option_to_value(options, option_values, option):
@@ -78,6 +79,9 @@ async def async_setup_entry(hass, entry: MonitorMySolarEntry, async_add_entities
                         entities.append(InverterSelect(select, hass, entry, dongle_id))
                 except Exception as e:
                     LOGGER.error(f"Error setting up select {select} for dongle {dongle_id}: {e}")
+
+    # Inverter clock (dongle fw 4.5.1+): starts unavailable until the dongle answers.
+    entities.extend(build_inverter_clock_entities(hass, entry, "select"))
 
     async_add_entities(entities, True)
 

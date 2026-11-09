@@ -38,6 +38,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN, ENTITIES, FIRMWARE_CODES, LOGGER, STATUS_DIAGNOSTIC_SENSORS
 from .coordinator import MonitorMySolarEntry
 from .entity import MonitorMySolarEntity
+from .inverter_clock import build_entities as build_inverter_clock_entities
 
 def _check_source_entities_exist(sensor_info, dongle_ids, coordinator):
     """Check if the source entities for a combined sensor exist."""
@@ -178,6 +179,9 @@ async def async_setup_entry(hass, entry: MonitorMySolarEntry, async_add_entities
         # Add sync status sensor
         LOGGER.info(f"Creating sync status sensor for {len(dongle_ids)} dongles")
         entities.append(SyncStatusSensor(hass, entry, dongle_ids))
+
+    # Inverter clock drift (dongle fw 4.5.1+): starts unavailable until the dongle answers.
+    entities.extend(build_inverter_clock_entities(hass, entry, "sensor"))
 
     async_add_entities(entities)
 

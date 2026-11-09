@@ -16,6 +16,7 @@ from typing import Dict, List, Optional
 from .const import DOMAIN, ENTITIES
 from .coordinator import MonitorMySolarEntry
 from .entity import MonitorMySolarEntity
+from .inverter_clock import build_entities as build_inverter_clock_entities
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -88,6 +89,9 @@ async def async_setup_entry(hass, entry: MonitorMySolarEntry, async_add_entities
                     )
             except Exception as e:
                 _LOGGER.error(f"Error setting up combined switch {switch}: {e}")
+
+    # Inverter clock (dongle fw 4.5.1+): starts unavailable until the dongle answers.
+    entities.extend(build_inverter_clock_entities(hass, entry, "switch"))
 
     async_add_entities(entities, True)
 
