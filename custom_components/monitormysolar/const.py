@@ -853,9 +853,9 @@ ENTITIES = {
                     {"name": "Export Power (kW)", "type": "number", "unique_id": "MaxBackFlow", "unit": "kW", "min": 0, "max": 24 , "step": 0.1, "mode": "slider", "source": "holdbank3", "allowed_groups": ["GEN", "offgrid"], "device_group": "Controls", "display_scale": 10},
                     {"name": "On-grid Discharge Cut-off SOC Limit", "type": "number", "unique_id": "EOD", "unit": "%", "min": 0, "max": 90, "mode": "slider", "source": "holdbank3", "device_group": "Controls"},
                     {"name": "Off-grid Battery Voltage Cut off", "type": "number", "unique_id": "CutVoltForDischg", "unit": "V", "step": 0.1, "min": 40, "max": 56, "mode": "slider", "source": "holdbank3", "device_group": "Controls"},
-                    # GEN3 "ciaa": the charge-current limit is the ACChargeBatCurrent setting,
-                    # not ChargeCurr — ChargeCurr is hidden there and ACChargeBatCurrent surfaced.
-                    {"name": "Charge Current DC(A)", "type": "number", "unique_id": "ChargeCurr", "unit": "A", "min": 0, "max": 140, "firmware_max_values": {"FAAA": 250, "FAAB": 250, "EAAA": 195, "EAAB": 195, "HAAA": 195, "ccaa": 250, "ceaa": 250, "AAAA": 78, "AAAB": 78, "BAAA": 78, "BAAB": 78}, "mode": "slider", "native_unit": "A", "class": "CURRENT", "source": "holdbank3", "excluded_firmware_codes": ["ciaa"], "device_group": "Controls"},
+                    # The overall charge-current limit from every source (grid, generator, solar).
+                    # On GEN3 "ciaa" the AC-only limit is a separate entity (AC Charge Current).
+                    {"name": "Charge Current DC(A)", "type": "number", "unique_id": "ChargeCurr", "unit": "A", "min": 0, "max": 140, "firmware_max_values": {"FAAA": 250, "FAAB": 250, "EAAA": 195, "EAAB": 195, "HAAA": 195, "ccaa": 250, "ceaa": 250, "ciaa": 250, "AAAA": 78, "AAAB": 78, "BAAA": 78, "BAAB": 78}, "mode": "slider", "native_unit": "A", "class": "CURRENT", "source": "holdbank3", "device_group": "Controls"},
                     {"name": "Discharge Current DC(A) Lead Acid", "type": "number", "unique_id": "DischgCurr", "unit": "A", "min": 0, "max": 140, "firmware_max_values": {"FAAA": 250, "FAAB": 250, "EAAA": 195, "EAAB": 195, "HAAA": 195, "ccaa": 250, "ceaa": 250, "AAAA": 78, "AAAB": 78, "BAAA": 78, "BAAB": 78}, "mode": "slider", "native_unit": "A", "class": "CURRENT", "source": "holdbank3", "device_group": "Controls"},
                 ],
                 "holdbank4": [
@@ -874,9 +874,9 @@ ENTITIES = {
                 ],
                 "holdbank5": [
                     {"name": "On Grid Battery Voltage Cut off", "type": "number", "unique_id": "OngridEOD_Voltage", "unit": "V", "step": 0.1, "min": 40, "max": 56, "mode": "slider", "device_group": "Controls"},
-                    # Raw amps. On GEN3 "ciaa" this IS the charge-current limit the
-                    # inverter honours (Locks Road 2026-11-06).
-                    {"name": "Charge Current (A)", "type": "number", "unique_id": "ACChargeBatCurrent", "unit": "A", "min": 0, "max": 250, "mode": "slider", "native_unit": "A", "class": "CURRENT", "source": "holdbank5", "allowed_firmware_codes": ["ciaa"], "device_group": "Controls"},
+                    # Raw amps. GEN3 "ciaa": the charge-current limit for AC (grid) charging
+                    # only; the overall limit stays on Charge Current DC(A).
+                    {"name": "AC Charge Current (A)", "type": "number", "unique_id": "ACChargeBatCurrent", "unit": "A", "min": 0, "max": 250, "mode": "slider", "native_unit": "A", "class": "CURRENT", "source": "holdbank5", "allowed_firmware_codes": ["ciaa"], "device_group": "Controls"},
                 ],
                 "holdbank6": [
                     {"name": "System Charge SOC Limit %", "type": "number", "unique_id": "BatStopChgSOC", "unit": "%", "min": 0, "max": 101, "mode": "slider", "allowed_groups": ["GEN", "offgrid"], "source": "holdbank6", "device_group": "Controls"},

@@ -21,6 +21,12 @@ Needs dongle firmware 4.5.1 or later for the new inverter clock entities; on old
     answers `unknown` leaves all four entities unavailable until a later firmware reports 4.5.1+.
   - Tests: `tests/test_inverter_clock.py`.
 
+### Fixed
+- **GEN3 "ciaa" charge currents.** `number.*_chargecurr` (Charge Current DC(A)) is back on ciaa, up to 250 A: it is
+  the overall charge-current limit from grid, generator and solar. `number.*_acchargebatcurrent` on ciaa is renamed
+  "AC Charge Current (A)" — it limits grid charging only. 4.0.7.2 showed only the AC one, labelled as the general
+  charge current. Test: `tests/test_firmware_groups.py`.
+
 ## Version 4.0.7.2
 Best with dongle firmware 4.5.0.87S3 (beta track) on ESP32-S3 dongles; everything here also runs on older firmware, the new entities simply stay absent.
 First production release since 4.0.1: it rolls up the 4.0.2B–4.0.7.2B betas, so the 4.0.6 section below (quick charge, CT settings, legacy charge times) is new to production users too.

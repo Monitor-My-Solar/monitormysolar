@@ -117,10 +117,10 @@ def test_is_gridboss_uses_midbox_group(coordinator):
 
 
 # Exact-code gates for the odd unit whose settings differ from its group
-# (GEN3 "ciaa", group offgrid, uses a different charge-current setting).
+# (GEN3 "ciaa", group offgrid).
 def test_excluded_firmware_codes_wins_over_group(coordinator):
     _set_fw(coordinator, "ciaa")
-    entity = {"unique_id": "ChargeCurr", "excluded_firmware_codes": ["ciaa"]}
+    entity = {"unique_id": "SomeSetting", "excluded_firmware_codes": ["ciaa"]}
     assert coordinator.entity_allowed_for_dongle("d", entity) is False
     _set_fw(coordinator, "Ciaa")  # dongles report mixed case
     assert coordinator.entity_allowed_for_dongle("d", entity) is False
@@ -139,14 +139,16 @@ def test_allowed_firmware_codes_exact(coordinator):
 
 
 def test_ciaa_charge_current_catalog_split():
-    """The Lux catalog hides ChargeCurr on ciaa and offers ACChargeBatCurrent instead."""
+    """ciaa gets both the overall charge limit and its own AC charge current."""
     from custom_components.monitormysolar.const import ENTITIES
     numbers = ENTITIES["Lux"]["number"]
     charge_curr = [e for e in numbers["holdbank3"] if e["unique_id"] == "ChargeCurr"]
     assert len(charge_curr) == 1
-    assert charge_curr[0]["excluded_firmware_codes"] == ["ciaa"]
+    assert "excluded_firmware_codes" not in charge_curr[0]
+    assert charge_curr[0]["firmware_max_values"]["ciaa"] == 250
     acc = [e for e in numbers["holdbank5"] if e["unique_id"] == "ACChargeBatCurrent"]
     assert len(acc) == 1
+    assert acc[0]["name"] == "AC Charge Current (A)"
     assert acc[0]["allowed_firmware_codes"] == ["ciaa"]
     assert acc[0]["max"] == 250
     assert "mqtt_multiplier" not in acc[0] and "display_scale" not in acc[0]
