@@ -43,6 +43,16 @@ Example: `sensor.dongle_12_34_56_78_90_ab_soc`
 | `sensor.dongle_XX_ptogrid` | Power to Grid (live) | W | All |
 | `sensor.dongle_XX_ptouser` | Power to User (live) | W | All |
 | `sensor.dongle_XX_pload` | House Consumption (Live) | W | All |
+| `sensor.dongle_XX_pinv_s` / `_pinv_t` | Power Inverter S / T phase | W | GAAB, GAAA (three-phase) |
+| `sensor.dongle_XX_prec_s` / `_prec_t` | Power Rectifier S / T phase | W | GAAB, GAAA (three-phase) |
+| `sensor.dongle_XX_ptogrid_s` / `_ptogrid_t` | Power to Grid S / T phase | W | GAAB, GAAA (three-phase) |
+| `sensor.dongle_XX_ptouser_s` / `_ptouser_t` | Power to User S / T phase | W | GAAB, GAAA (three-phase) |
+| `sensor.dongle_XX_pinv_3ph` | Power Inverter Total (R+S+T) | W | GAAB, GAAA (three-phase, firmware 4.4.0+) |
+| `sensor.dongle_XX_prec_3ph` | Power Rectifier Total (R+S+T) | W | GAAB, GAAA (three-phase, firmware 4.4.0+) |
+| `sensor.dongle_XX_ptogrid_3ph` | Power to Grid Total (R+S+T) | W | GAAB, GAAA (three-phase, firmware 4.4.0+) |
+| `sensor.dongle_XX_ptouser_3ph` | Power to User Total (R+S+T) | W | GAAB, GAAA (three-phase, firmware 4.4.0+) |
+
+> **Three-phase units (G*** firmware):** `pinv`, `prec`, `ptogrid` and `ptouser` are the **R phase only** on these inverters. Use the `_3ph` totals for whole-system grid import/export and inverter power (they need dongle firmware 4.4.0 or later; on older firmware the entities exist but stay unavailable). `pload` and the Hourly/Daily Consumption sensors were always the three-phase total.
 
 #### Energy Sensors
 | Entity ID | Description | Unit | Firmware Codes |

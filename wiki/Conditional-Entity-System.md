@@ -82,6 +82,16 @@ Each SmartLoad can operate in two modes:
 - **SmartLoad3**: ❌ Disabled → All entities show error messages (except Enable switch)
 - **SmartLoad4**: ❌ Disabled → All entities show error messages (except Enable switch)
 
+## Three-Phase Units (G*** firmware, e.g. GAAB)
+
+Three-phase hybrids are the `threephase` firmware group. On top of the standard entity set they get:
+
+- `vacs` / `vact` — S and T phase grid voltage
+- `pinv_s`, `pinv_t`, `prec_s`, `prec_t`, `ptogrid_s`, `ptogrid_t`, `ptouser_s`, `ptouser_t` — per-phase power
+- `pinv_3ph`, `prec_3ph`, `ptouser_3ph`, `ptogrid_3ph` — whole-system R+S+T totals (dongle firmware 4.4.0+)
+
+Why the extra entities exist: on a three-phase inverter the ordinary `pinv`, `prec`, `ptogrid` and `ptouser` registers hold the **R phase only**. If an energy dashboard uses `ptouser` on such a unit it shows roughly a third of the real grid import. Use the `_3ph` totals instead. `pload` (house consumption) and the Hourly / Daily Consumption sensors already sum all three phases.
+
 ## Standard Unit Configuration
 
 ### Charge Control Settings
