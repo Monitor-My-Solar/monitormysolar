@@ -2218,65 +2218,37 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         # Durable write-confirmation channel (dongle FW >= 4.3.0):
         # <dongle>/setting/updated arrives on every successful write
         # regardless of who initiated it (HA itself, MMS, Lux server, HA
-        # TCP, the local web UI). Envelope: {setting, value, reg, from, ts}.
+        # TCP, the local web UI). Envelope: {setting, value, from, ts}.
         # We mirror the new value to the matching entity so HA's state
         # converges within ~1 ms instead of waiting for the next /hold
         # cycle. `from` lets us self-dedup if we just wrote it ourselves
         # (avoids overwriting an optimistic in-flight write).
+        #
+        # Dongle FW >= 4.6.0 adds {event:"setting", oldValue, newValue}:
+        # the value before and after the write, typed exactly as the same
+        # key arrives in /hold (numbers as numbers, times "HH:MM"). When
+        # present, newValue is what the entity gets, so this path and the
+        # /hold path can never disagree on format. `value` (always text,
+        # e.g. "1.00" or "22:25:00") stays the fallback for older firmware
+        # and for settings that have no /hold key of that name.
         if topic.endswith("/setting/updated") and isinstance(data, dict):
-            setting = data.get("setting")
-            value = data.get("value")
             from_who = data.get("from") or ""
-            if setting and value is not None:
-                formatted_suffix = setting.lower().replace("-", "_").replace(":", "_")
-
-                # Quick-charge tracking. The dongle names the enable bit
-                # "QuickCharge" in this echo (vs "ubQuickChgStartEn" in hold
-                # payloads) — accept both. Runs BEFORE the own-write dedup so
-                # the countdown stamps no matter who initiated the write
-                # (HA, MMS app/powerflow, Lux portal, local web UI).
-                if formatted_suffix in ("quickcharge", "ubquickchgstarten"):
-                    self.update_quick_charge_enable(dongle_id, value)
-                    # The echo's "QuickCharge" name doesn't match the switch
-                    # catalog entry (ubQuickChgStartEn) — route the value onto
-                    # the switch's key so it flips immediately instead of
-                    # waiting for the next hold delta.
-                    if formatted_suffix == "quickcharge":
-                        switch_key = self.build_entity_id("switch", dongle_id, "ubquickchgstarten")
-                        # Normalize before storing: the echo ships strings like
-                        # "1.00", and the switch's int() coercion silently
-                        # rejects those.
-                        self.entities[switch_key] = "1" if self._qc_on(value) else "0"
-                elif formatted_suffix == "quickchgtime":
-                    self.update_quick_charge_duration(dongle_id, value)
-                # Resolve the platform AND catalog entry so we can coerce the
-                # value (FW >= 4.3.0 sends it as a string like "1.00") to the
-                # entity's native type — an int index for selects, float for
-                # numbers, etc. Without this a select lands a raw "1.00" that
-                # matches no option and renders 'unknown'.
-                entity_type, entry = self.find_catalog_entry(formatted_suffix)
-                if entity_type is None:
-                    entity_type = self.determine_entity_type(formatted_suffix)
-                normalized = self.normalize_setting_value(entity_type, entry, value)
-                entity_id = self.build_entity_id(entity_type, dongle_id, formatted_suffix)
-
-                # Dedup the dual FW >= 4.3.0 confirmation: if HA itself just
-                # wrote this same value, /response already applied it (and drove
-                # the optimistic state). Skip the redundant refresh here so we
-                # don't process the same write twice. Echoes for writes we didn't
-                # make have no ledger entry and fall through normally.
-                if self._is_own_recent_write(dongle_id, formatted_suffix, normalized):
-                    LOGGER.debug(
-                        f"setting/updated deduped (own write): {entity_id}={normalized!r}"
-                    )
-                    return
-
-                self.entities[entity_id] = normalized
+            # FW >= 4.6.0: one write that changed several settings (a schedule
+            # repaint, a multi-register write) arrives as ONE event with
+            # "setting":"Multiple" and a "changes" list of
+            # {setting, value, oldValue, newValue}. Apply each like a single
+            # event, then refresh once.
+            changes = data.get("changes")
+            if isinstance(changes, list):
+                items = [c for c in changes if isinstance(c, dict)]
+            else:
+                items = [data]
+            applied = False
+            for item in items:
+                if self._apply_setting_event(dongle_id, item, from_who):
+                    applied = True
+            if applied:
                 self.async_set_updated_data(self.entities)
-                LOGGER.debug(
-                    f"setting/updated routed: {entity_id}={normalized!r} "
-                    f"(raw={value!r}, type={entity_type}, from={from_who})"
-                )
             return
 
         # Handle new payload structure while maintaining backward compatibility
@@ -2446,6 +2418,98 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         # Update coordinator data after processing all entities
         self.async_set_updated_data(self.entities)
     
+
+    def _apply_setting_event(self, dongle_id, data, from_who):
+        """Apply one setting change from <dongle>/setting/updated.
+
+        `data` is the event itself or one entry of its "changes" list:
+        {setting, value, oldValue?, newValue?}. Returns True when an entity
+        value was stored (the caller refreshes once), False when there was
+        nothing to apply or it was the echo of a write HA just made.
+
+        newValue/oldValue (FW >= 4.6.0) are typed exactly as the same key
+        arrives in /hold (numbers as numbers, times "HH:MM"); when present,
+        newValue is what the entity gets, so this path and the /hold path can
+        never disagree on format. `value` (always text, e.g. "1.00" or
+        "22:25:00") is the fallback for older firmware and for settings that
+        have no /hold key of that name.
+        """
+        setting = data.get("setting")
+        legacy_value = data.get("value")
+        new_value = data.get("newValue")
+        old_value = data.get("oldValue")
+        value = new_value if new_value is not None else legacy_value
+        if not setting or value is None:
+            return False
+        formatted_suffix = setting.lower().replace("-", "_").replace(":", "_")
+
+        # Quick-charge tracking. The dongle names the enable bit
+        # "QuickCharge" in this echo (vs "ubQuickChgStartEn" in hold
+        # payloads) — accept both. Runs BEFORE the own-write dedup so
+        # the countdown stamps no matter who initiated the write
+        # (HA, MMS app/powerflow, Lux portal, local web UI).
+        if formatted_suffix in ("quickcharge", "ubquickchgstarten"):
+            self.update_quick_charge_enable(dongle_id, value)
+            # The echo's "QuickCharge" name doesn't match the switch
+            # catalog entry (ubQuickChgStartEn) — route the value onto
+            # the switch's key so it flips immediately instead of
+            # waiting for the next hold delta.
+            if formatted_suffix == "quickcharge":
+                switch_key = self.build_entity_id("switch", dongle_id, "ubquickchgstarten")
+                # Normalize before storing: the echo ships strings like
+                # "1.00", and the switch's int() coercion silently
+                # rejects those.
+                self.entities[switch_key] = "1" if self._qc_on(value) else "0"
+        elif formatted_suffix == "quickchgtime":
+            self.update_quick_charge_duration(dongle_id, value)
+        # Resolve the platform AND catalog entry so we can coerce the
+        # value (FW >= 4.3.0 sends it as a string like "1.00") to the
+        # entity's native type — an int index for selects, float for
+        # numbers, etc. Without this a select lands a raw "1.00" that
+        # matches no option and renders 'unknown'.
+        entity_type, entry = self.find_catalog_entry(formatted_suffix)
+        if entity_type is None:
+            entity_type = self.determine_entity_type(formatted_suffix)
+        normalized = self.normalize_setting_value(entity_type, entry, value)
+        entity_id = self.build_entity_id(entity_type, dongle_id, formatted_suffix)
+
+        # Tell Home Assistant itself: one bus event per changed
+        # setting, whoever changed it (HA, MMS, the Lux app, the
+        # dongle page, a plan), so automations can react to a change
+        # and see where it came from. Fired for our own writes too.
+        self.hass.bus.async_fire(f"{DOMAIN}_setting_changed", {
+            "dongle_id": dongle_id,
+            "setting": setting,
+            "entity_id": entity_id,
+            "old_value": old_value,
+            "new_value": value,
+            "source": from_who,
+        })
+
+        # Dedup the dual FW >= 4.3.0 confirmation: if HA itself just
+        # wrote this same value, /response already applied it (and drove
+        # the optimistic state). Skip the redundant refresh here so we
+        # don't process the same write twice. Echoes for writes we didn't
+        # make have no ledger entry and fall through normally.
+        # The ledger holds what HA sent; match it against either form
+        # of the echo (newValue, or the legacy text value).
+        own_write = self._is_own_recent_write(dongle_id, formatted_suffix, normalized)
+        if not own_write and new_value is not None and legacy_value is not None:
+            own_write = self._is_own_recent_write(
+                dongle_id, formatted_suffix,
+                self.normalize_setting_value(entity_type, entry, legacy_value))
+        if own_write:
+            LOGGER.debug(
+                f"setting/updated deduped (own write): {entity_id}={normalized!r}"
+            )
+            return False
+
+        self.entities[entity_id] = normalized
+        LOGGER.debug(
+            f"setting/updated routed: {entity_id}={normalized!r} "
+            f"(raw={value!r}, type={entity_type}, from={from_who})"
+        )
+        return True
 
     def find_catalog_entry(self, entity_id_suffix):
         """Return (entity_type, entry_dict) for a setting key, or (None, None).

@@ -1,4 +1,17 @@
 # Changelog
+## Unreleased
+
+#### Live settings (dongle firmware 4.6.0+)
+- **A setting changed anywhere now lands in Home Assistant with the exact value the dongle holds.** From firmware 4.6.0 the dongle's `setting/updated` event carries `oldValue` and `newValue`, typed the same way as the regular settings update. The integration now uses `newValue` when it is there, so a change made in MMS, the Lux app, the dongle page or by a plan updates the entity at once and in the right format (times as `HH:MM`, numbers as numbers). Older firmware keeps working as before.
+- **One write that changes many settings arrives as one message.** Repainting the working-mode schedule, or any multi-register write, now comes as a single `Multiple` event listing every changed setting; each one is applied and the entities refresh once.
+- **New Home Assistant event `monitormysolar_setting_changed`**, fired once per changed setting with `dongle_id`, `setting`, `entity_id`, `old_value`, `new_value` and `source` (who changed it: `HA`, `MMS`, `Lux`, `HA_TCP`, `Local`, `plan`). Use it as an automation trigger to react to a change and to who made it. `old_value` is empty on firmware older than 4.6.0.
+
+#### Three-phase (G*** firmware) fixes
+- **Hourly / Daily Consumption sensors were never created on three-phase (and AC-coupled) units.** They were gated to the GEN, legacy and off-grid groups only, so a `GAAB` unit had no consumption sensors at all. Now created for `threephase` and `ac_coupled` too (the dongle emits them for every Lux unit, integrated from the three-phase-aware `Pload`).
+- **New per-phase power sensors** on three-phase units: `pinv_s`/`pinv_t`, `prec_s`/`prec_t`, `ptogrid_s`/`ptogrid_t`, `ptouser_s`/`ptouser_t` (registers 180–187, present on all firmware).
+- **New whole-system totals** on three-phase units: `pinv_3ph`, `prec_3ph`, `ptouser_3ph`, `ptogrid_3ph` (R+S+T). These need **dongle firmware 4.4.0+**; on older firmware the entities exist but stay unavailable.
+- **Documented:** on three-phase inverters the ordinary `pinv`, `prec`, `ptogrid` and `ptouser` are the **R phase only** — a dashboard built on `ptouser` shows about a third of real grid import on such a unit. Use the `_3ph` totals. The base entities are deliberately unchanged so existing history keeps its meaning. See the wiki: *Supported Entities* and *Conditional Entity System → Three-Phase Units*.
+
 ## Version 4.0.8
 Needs dongle firmware 4.5.1 or later for the new inverter clock entities; on older firmware they stay unavailable and everything else is unchanged.
 
