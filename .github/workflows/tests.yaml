@@ -23,6 +23,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+          # setup-python looks for requirements.txt / pyproject.toml by default;
+          # this repo only has the test requirements, so name it.
+          cache-dependency-path: requirements-test.txt
 
       - name: Install test dependencies
         run: |
