@@ -228,6 +228,61 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
             return None
         return tuple(nums)
 
+    @staticmethod
+    def parse_fw_build(version: str):
+        """'4.6.0.76S3' -> (4, 6, 0, 76). A missing build part counts as 0. None if unparseable."""
+        if not version:
+            return None
+        nums = []
+        for part in version.strip().split(".")[:4]:
+            digits = ""
+            for ch in part:
+                if ch.isdigit():
+                    digits += ch
+                else:
+                    break
+            if not digits:
+                break
+            nums.append(int(digits))
+        if len(nums) < 3:
+            return None
+        while len(nums) < 4:
+            nums.append(0)
+        return tuple(nums)
+
+    def dongle_status_field(self, dongle_id: str, path: str):
+        """A field from the dongle's last /status payload ('hold.supported'), or None."""
+        try:
+            blob = self.entities.get(self.build_entity_id("sensor", dongle_id, "uptime"))
+        except Exception:  # noqa: BLE001
+            return None
+        value = blob
+        for part in path.split("."):
+            if isinstance(value, dict) and part in value:
+                value = value[part]
+            else:
+                return None
+        return value
+
+    def dongle_fw_at_least(self, dongle_id: str, minimum):
+        """True / False when the dongle's build is known, None when it isn't yet.
+
+        `minimum` is a version string or a per-chip dict {"S3": ..., "C6": ...}
+        (S3 and C6 build counters are independent). The chip comes from the
+        version suffix ('4.6.0.76S3').
+        """
+        version = (getattr(self, "current_fw_versions", {}) or {}).get(dongle_id, "") or ""
+        if isinstance(minimum, dict):
+            chip = "C6" if version.strip().upper().endswith("C6") else "S3" if version.strip().upper().endswith("S3") else None
+            if chip is None or chip not in minimum:
+                return None
+            minimum = minimum[chip]
+        have = self.parse_fw_build(version)
+        need = self.parse_fw_build(minimum)
+        if have is None or need is None:
+            return None
+        return have >= need
+
     def _needs_snapshot(self, version: str) -> bool:
         """Whether a dongle on this firmware needs an explicit full-data snapshot.
 
@@ -556,6 +611,12 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         # whose settings differ from its group (GEN3 "ciaa": a different
         # charge-current setting). Codes compare case-insensitively —
         # dongles report mixed case ("Ciaa").
+        # Dongle-firmware features (e.g. Hold): skip when the dongle's build is
+        # KNOWN to be older. Unknown at setup -> create; the entity stays
+        # unavailable until the dongle reports a new-enough build.
+        min_fw = entity_def.get("min_dongle_fw")
+        if min_fw and self.dongle_fw_at_least(dongle_id, min_fw) is False:
+            return False
         code = (self.get_firmware_code(dongle_id) or "").strip().lower()
         excluded = entity_def.get("excluded_firmware_codes")
         if excluded and code in {c.strip().lower() for c in excluded}:

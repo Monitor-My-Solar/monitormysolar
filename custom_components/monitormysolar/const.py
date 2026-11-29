@@ -373,6 +373,14 @@ DEFAULT_MQTT_PASSWORD = ""
 # they are created for all dongles independently of the per-brand ENTITIES table.
 # Each reads one (possibly nested) field from the /status blob via status_field.
 # sensor_class "status_field" -> StatusFieldSensor in sensor.py.
+# Hold (no battery discharge inside daily windows) is a DONGLE feature: the
+# dongle stores and runs it. These settings exist in Home Assistant and
+# Monitor My Solar only. They are NOT inverter settings and do not appear in
+# the Lux app or the Lux cloud.
+# Gate: ONLY the dongle's /status hold.supported == true. Not a firmware
+# version: Hold is a compile-time option and later builds can have it off
+# (4.6.0.79S3 > 78S3 has no Hold).
+
 STATUS_DIAGNOSTIC_SENSORS = [
     # --- Health / connectivity essentials ---
     {"name": "Firmware Version", "type": "sensor", "unique_id": "fw_version_full", "status_field": "version", "sensor_class": "status_field", "device_group": "Diagnostics"},
@@ -401,6 +409,10 @@ STATUS_DIAGNOSTIC_SENSORS = [
     {"name": "Control Mode", "type": "sensor", "unique_id": "control_mode", "status_field": "control.managed_by", "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True},
     {"name": "Hold State", "type": "sensor", "unique_id": "hold_state", "status_field": "hold.state", "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True},
     {"name": "Hold Ends", "type": "sensor", "unique_id": "hold_ends", "status_field": "hold.ends", "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True},
+    # Which setting Hold uses on this unit, and whether the inverter accepted the dongle's RAM-register check.
+    {"name": "Hold Lever", "type": "sensor", "unique_id": "hold_lever", "status_field": "hold.setting", "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True, "entity_registry_enabled_default": False},
+    {"name": "Hold RAM Support", "type": "sensor", "unique_id": "hold_ram", "status_field": "hold.ram", "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True, "entity_registry_enabled_default": False},
+    {"name": "Hold RAM Detail", "type": "sensor", "unique_id": "hold_ram_detail", "status_field": "hold.ram_detail", "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True, "entity_registry_enabled_default": False},
     {"name": "SD Write Failures", "type": "sensor", "unique_id": "sd_write_failures", "status_field": "sd.write_failures", "state_class": SensorStateClass.TOTAL_INCREASING, "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True, "entity_registry_enabled_default": False},
 ]
 
@@ -689,6 +701,10 @@ ENTITIES = {
                 ],
             },
             "switch": {
+                "dongle": [
+                    # Hold: a dongle feature, in HA + MMS only (not in the Lux app). Gated on status hold.supported.
+                    {"name": "Hold Enable (dongle)", "type": "switch", "unique_id": "HoldEnable", "dongle_feature": "hold", "requires_status": "hold.supported", "source": "dongle", "device_group": "Hold (dongle)"},
+                ],
                 "holdbank1": [
                     {"name": "Restart Inverter", "type": "switch", "unique_id": "ResetSetting", "source": "holdbank1", "device_group": "Controls"},
                     {"name": "EPS", "type": "switch", "unique_id": "EPS", "source": "holdbank1", "device_group": "Controls"},
@@ -1013,6 +1029,15 @@ ENTITIES = {
             },
 
             "time": {
+                "dongle": [
+                    # Hold windows: dongle feature, HA + MMS only (not in the Lux app).
+                    {"name": "Hold Window 1 Start (dongle)", "type": "time", "unique_id": "Hold1Start", "dongle_feature": "hold", "requires_status": "hold.supported", "source": "dongle", "device_group": "Hold (dongle)"},
+                    {"name": "Hold Window 1 End (dongle)", "type": "time", "unique_id": "Hold1End", "dongle_feature": "hold", "requires_status": "hold.supported", "source": "dongle", "device_group": "Hold (dongle)"},
+                    {"name": "Hold Window 2 Start (dongle)", "type": "time", "unique_id": "Hold2Start", "dongle_feature": "hold", "requires_status": "hold.supported", "source": "dongle", "device_group": "Hold (dongle)"},
+                    {"name": "Hold Window 2 End (dongle)", "type": "time", "unique_id": "Hold2End", "dongle_feature": "hold", "requires_status": "hold.supported", "source": "dongle", "device_group": "Hold (dongle)"},
+                    {"name": "Hold Window 3 Start (dongle)", "type": "time", "unique_id": "Hold3Start", "dongle_feature": "hold", "requires_status": "hold.supported", "source": "dongle", "device_group": "Hold (dongle)"},
+                    {"name": "Hold Window 3 End (dongle)", "type": "time", "unique_id": "Hold3End", "dongle_feature": "hold", "requires_status": "hold.supported", "source": "dongle", "device_group": "Hold (dongle)"},
+                ],
                 "holdbank2": [
                     {"name": "AC Charge Start", "type": "time", "unique_id": "ACChgStart", "source": "holdbank2", "device_group": "Controls"},
                     {"name": "AC Charge End", "type": "time", "unique_id": "ACChgEnd", "source": "holdbank2", "device_group": "Controls"},

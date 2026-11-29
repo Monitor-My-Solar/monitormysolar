@@ -68,6 +68,14 @@ class InverterTime(MonitorMySolarEntity, TimeEntity):
     @property
     def available(self) -> bool:
         """Return if entity is available."""
+        # Dongle-firmware features (Hold): only once the dongle reports a build
+        # that has them.
+        min_fw = self.entity_info.get("min_dongle_fw")
+        if min_fw and self.coordinator.dongle_fw_at_least(self._dongle_id, min_fw) is False:
+            return False
+        required = self.entity_info.get("requires_status")
+        if required and self.coordinator.dongle_status_field(self._dongle_id, required) is not True:
+            return False
         # Always return True - we'll use HomeAssistantError for conditional logic
         return self.coordinator.last_update_success
     

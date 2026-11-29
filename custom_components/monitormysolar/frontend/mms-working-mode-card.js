@@ -117,6 +117,8 @@ class MmsWorkingModeCard extends HTMLElement {
     this._brush = null;
     this._busy = false;
     this._error = "";
+    this._confirmAction = null; // edit waiting for "Change anyway" while MMS manages the battery
+    this._ackManaged = false; // user accepted the risk for this card (until the page reloads)
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._signature = "";
     this._render();
@@ -290,6 +292,26 @@ class MmsWorkingModeCard extends HTMLElement {
 
   // ---- actions --------------------------------------------------------------
 
+  /** MMS is managing the battery (cloud planner or a plan running on the dongle). */
+  _mmsManaged() {
+    const st = this._managedState();
+    return this._usable(st) && (st.state === "mms_cloud" || st.state === "mms_plan");
+  }
+
+  /**
+   * Run an edit, but while MMS manages the battery ask first: the plan owns
+   * these settings and a manual change can upset it or be overwritten. Once
+   * the user says "Change anyway" the card stops asking until the page reloads.
+   */
+  _guard(action) {
+    if (this._mmsManaged() && !this._ackManaged) {
+      this._confirmAction = action;
+      this._render();
+      return;
+    }
+    action();
+  }
+
   async _call(domain, service, data) {
     this._busy = true;
     this._error = "";
@@ -358,8 +380,21 @@ class MmsWorkingModeCard extends HTMLElement {
     // status.control.managed_by (dongle firmware with the control block):
     // local | mms_plan (the dongle runs an MMS plan) | mms_cloud (MMS claims it).
     const managed = this._managedState();
-    const managedNote =
-      this._usable(managed) && managed.state !== "local"
+    const confirmNote = this._confirmAction
+      ? `<div class="note confirm" role="alertdialog">
+          <strong>${
+            managed?.state === "mms_plan"
+              ? "A Monitor My Solar battery plan is running on this dongle."
+              : "Your battery is managed by Monitor My Solar energy management."
+          }</strong>
+          Changing these settings yourself can upset the plan, and the plan may change them back. Change them anyway?
+          <div class="row"><button class="primary" data-action="confirm">Change anyway</button>
+          <button data-action="confirm-cancel">Cancel</button></div>
+        </div>`
+      : "";
+    const managedNote = confirmNote
+      ? confirmNote
+      : this._usable(managed) && managed.state !== "local"
         ? `<div class="note">${
             managed.state === "mms_plan"
               ? "A Monitor My Solar battery plan is running on this dongle. Changes you make here may be replaced by the plan."
@@ -491,8 +526,13 @@ class MmsWorkingModeCard extends HTMLElement {
     const root = this.shadowRoot;
     root.querySelectorAll("[data-brush]").forEach((el) =>
       el.addEventListener("click", () => {
-        this._brush = this._brush === el.dataset.brush ? null : el.dataset.brush;
-        this._render();
+        const pick = this._brush === el.dataset.brush ? null : el.dataset.brush;
+        const apply = () => {
+          this._brush = pick;
+          this._render();
+        };
+        if (pick) this._guard(apply);
+        else apply();
       }),
     );
     let painting = false;
@@ -509,20 +549,33 @@ class MmsWorkingModeCard extends HTMLElement {
     });
     root.addEventListener("pointerup", () => (painting = false), { once: true });
     root.querySelector('[data-action="save"]')?.addEventListener("click", () => this._saveSlots());
+    root.querySelector('[data-action="confirm"]')?.addEventListener("click", () => {
+      const action = this._confirmAction;
+      this._confirmAction = null;
+      this._ackManaged = true;
+      if (action) action();
+      else this._render();
+    });
+    root.querySelector('[data-action="confirm-cancel"]')?.addEventListener("click", () => {
+      this._confirmAction = null;
+      this._render(); // puts a toggled switch / edited time back to the real value
+    });
     root.querySelector('[data-action="cancel"]')?.addEventListener("click", () => {
       this._pending = {};
       this._brush = null;
       this._render();
     });
     root.querySelectorAll("[data-enable]").forEach((el) =>
-      el.addEventListener("change", () =>
-        this._call("switch", el.checked ? "turn_on" : "turn_off", { entity_id: el.dataset.enable }),
-      ),
+      el.addEventListener("change", () => {
+        const on = el.checked;
+        this._guard(() => this._call("switch", on ? "turn_on" : "turn_off", { entity_id: el.dataset.enable }));
+      }),
     );
     root.querySelectorAll("[data-time]").forEach((el) => {
       el.addEventListener("change", () => {
         if (!el.value) return;
-        this._call("time", "set_value", { entity_id: el.dataset.time, time: `${el.value}:00` });
+        const value = el.value;
+        this._guard(() => this._call("time", "set_value", { entity_id: el.dataset.time, time: `${value}:00` }));
       });
       el.addEventListener("blur", () => {
         if (this._deferred) this._render();
@@ -542,6 +595,7 @@ const STYLE = `<style>
   .note { padding: 8px 10px; border-radius: 8px; background: var(--secondary-background-color);
     border-left: 4px solid var(--primary-color); font-size: 0.9em; }
   .note.hold { border-left-color: #2dd4bf; }
+  .note.confirm { border-left-color: var(--warning-color, #f59e0b); display: flex; flex-direction: column; gap: 6px; }
   .error { color: var(--error-color); font-size: 0.9em; }
   .bar-wrap { position: relative; }
   .bar { position: relative; height: 38px; border-radius: 6px; overflow: hidden; background: #60a5fa; }

@@ -1,6 +1,13 @@
 # Changelog
 ## Unreleased
 
+#### Hold (dongle feature, needs a dongle firmware with Hold)
+- **New Hold entities**: *Hold Enable (dongle)* and *Hold Window 1–3 Start / End (dongle)*. Inside a Hold window the battery does not discharge, and it goes back to normal afterwards. The dongle runs this on its own clock, so it keeps working without the cloud.
+- **These are dongle settings, not inverter settings.** They exist in Home Assistant and Monitor My Solar only, not in the Lux app or the Lux cloud. They sit in their own *Hold (dongle)* group.
+- The entities are available only while the dongle reports that it supports Hold (`hold.supported` in its status). There is no firmware-version rule, because Hold is a build option. Otherwise they stay unavailable.
+- The Working Mode card shows Hold windows on the day bar, plus a note while a hold is running.
+- Two optional diagnostic sensors (disabled by default): *Hold Lever* (which setting Hold uses on this unit) and *Hold RAM Support* (whether the inverter accepted the dongle's check of its non-flash discharge command) and *Hold RAM Detail* (why: ok, in_use, exception, out_of_range, no_reply, not_tried).
+
 #### Working Mode card (new)
 - **A dashboard card that shows and edits the inverter's working mode**, the same view as the Monitor My Solar web dashboard. Add it from the card picker (*Monitor My Solar Working Mode*) or with `type: custom:mms-working-mode-card`. It loads automatically with the integration; there is no separate resource to install.
 - **One bar for the whole day** shows what the inverter does at every minute: the 48 half-hour schedule slots and every mode's time windows together, the same picture as the MMS web timeline. Where two modes overlap, the bar splits to show both. A mode that is set but switched off is drawn faded and striped. Hover a section to see which mode it is and where it comes from (schedule slot or window). There is a marker for now, and it updates live.
