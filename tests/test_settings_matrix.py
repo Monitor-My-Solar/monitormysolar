@@ -1,0 +1,190 @@
+"""Per-model settings gating (settings_matrix.py) and the published-key alias.
+
+The matrix is generated from the Monitor My Solar settings catalogue: for a firmware
+code it knows, a catalogue setting is offered exactly when that model has it. Names
+with several definitions keep picking their variant by group/code tags; names the
+matrix does not know (dongle features, HA-only helpers) keep the group rules.
+"""
+import json
+from unittest.mock import MagicMock
+
+import pytest
+
+from custom_components.monitormysolar.const import (
+    ENTITIES,
+    PAYLOAD_KEY_ALIASES,
+    lux_setting_variant_counts,
+)
+from custom_components.monitormysolar.settings_matrix import (
+    MATRIX_SETTING_NAMES,
+    SETTINGS_BY_FIRMWARE_CODE,
+    settings_for_code,
+)
+
+WRITABLE = ("number", "select", "switch", "time", "button")
+
+
+def _lux_defs():
+    for platform in WRITABLE:
+        for bank in ENTITIES["Lux"].get(platform, {}).values():
+            for entity in bank:
+                yield platform, entity
+
+
+def _set_fw(coordinator, code):
+    coordinator.get_firmware_code = lambda dongle_id: code
+
+
+def _run(coro):
+    import asyncio
+    return asyncio.run(coro)
+
+
+def test_settings_for_code_is_case_and_whitespace_insensitive():
+    assert settings_for_code(" Ceaa ") == SETTINGS_BY_FIRMWARE_CODE["ceaa"]
+    assert settings_for_code("ZZZZ") is None
+    assert settings_for_code("") is None
+    assert settings_for_code(None) is None
+
+
+def test_matrix_never_lists_grid_code_or_identity_settings():
+    for names in SETTINGS_BY_FIRMWARE_CODE.values():
+        for n in names:
+            assert not n.startswith(("Device", "Model", "SOCCurve_Inner") ) or n.startswith("SOCCurve"), n
+        assert "SetSystemType" not in names
+        assert "RuleID" not in names
+        assert "HoldEnable" not in names
+
+
+def test_known_code_offers_catalogue_setting_regardless_of_old_tag(coordinator):
+    """Issue #115: the 12000XP (ceaa) has AC Charge End SOC and AC Charge Battery Current.
+    The current-limit entity used to be tagged ciaa-only; with a single definition the
+    matrix decides for every model it knows."""
+    _set_fw(coordinator, "ceaa")
+    defs = {e["unique_id"]: e for _, e in _lux_defs()}
+    assert coordinator.entity_allowed_for_dongle("d", defs["ACChgEndSOC"]) is True
+    assert coordinator.entity_allowed_for_dongle("d", defs["ACChargeBatCurrent"]) is True
+    assert coordinator.entity_allowed_for_dongle("d", defs["SOCLowLimitForESPSDischg"]) is True
+
+
+def test_known_code_hides_settings_the_model_does_not_have(coordinator):
+    """A legacy 1-phase hybrid uses the percent commands, not the current limits, and
+    has no smart-load SOC thresholds."""
+    _set_fw(coordinator, "AAAA")
+    defs = {e["unique_id"]: e for _, e in _lux_defs()}
+    assert coordinator.entity_allowed_for_dongle("d", defs["ChargeCurr"]) is False
+    assert coordinator.entity_allowed_for_dongle("d", defs["DischgCurr"]) is False
+    assert coordinator.entity_allowed_for_dongle("d", defs["SmartLoadOnSOC"]) is False
+    assert coordinator.entity_allowed_for_dongle("d", defs["ChargePowerPercentCMD"]) is True
+
+
+def test_variant_names_still_pick_their_model_variant(coordinator):
+    _set_fw(coordinator, "ceaa")
+    variants = [e for _, e in _lux_defs() if e["unique_id"] == "ACChargeType"]
+    assert len(variants) == 3
+    picked = [v for v in variants if coordinator.entity_allowed_for_dongle("d", v)]
+    assert len(picked) == 1
+    assert picked[0]["allowed_groups"] == ["offgrid"]
+
+    _set_fw(coordinator, "FAAB")
+    pv = [e for _, e in _lux_defs() if e["unique_id"] == "PVInputModel"]
+    picked = [v for v in pv if coordinator.entity_allowed_for_dongle("d", v)]
+    assert len(picked) == 1
+    assert "PV3 connected" in picked[0]["options"]
+
+
+def test_unknown_code_keeps_group_rules(coordinator):
+    _set_fw(coordinator, "ZZZZ")  # -> legacy group
+    assert coordinator.entity_allowed_for_dongle("d", {"unique_id": "x"}) is True
+    assert coordinator.entity_allowed_for_dongle("d", {"unique_id": "ChargeCurr"}) is True
+    assert coordinator.entity_allowed_for_dongle(
+        "d", {"unique_id": "SmartLoadOnSOC", "allowed_groups": ["GEN", "offgrid"]}) is False
+
+
+def test_names_outside_the_matrix_keep_group_rules(coordinator):
+    """Hold is a dongle feature gated elsewhere; HA-only helpers are untouched."""
+    _set_fw(coordinator, "ceaa")
+    assert "HoldEnable" not in MATRIX_SETTING_NAMES
+    assert coordinator.entity_allowed_for_dongle("d", {"unique_id": "HoldEnable"}) is True
+    assert coordinator.entity_allowed_for_dongle(
+        "d", {"unique_id": "ubRSDDisable", "allowed_groups": ["GEN"]}) is False
+
+
+def test_every_matrix_name_has_a_definition_for_every_model_that_offers_it(coordinator):
+    """No silent gaps: each (code, setting) the catalogue offers resolves to exactly one
+    entity definition."""
+    defs_by_uid = {}
+    for _, e in _lux_defs():
+        defs_by_uid.setdefault(e["unique_id"], []).append(e)
+    missing = [n for n in MATRIX_SETTING_NAMES if n not in defs_by_uid]
+    assert missing == [], f"matrix names without an entity definition: {sorted(missing)}"
+    gaps, doubles = [], []
+    for code, names in SETTINGS_BY_FIRMWARE_CODE.items():
+        _set_fw(coordinator, code)
+        for n in names:
+            hits = [e for e in defs_by_uid[n] if coordinator.entity_allowed_for_dongle("d", e)]
+            if not hits:
+                gaps.append((code, n))
+            elif len(hits) > 1:
+                doubles.append((code, n))
+    assert gaps == [], f"offered but no variant matches: {gaps}"
+    assert doubles == [], f"several variants match: {doubles}"
+
+
+def test_variant_counts_see_the_multi_definition_names():
+    counts = lux_setting_variant_counts()
+    assert counts["ACChargeType"] == 3
+    assert counts["PVInputModel"] == 4
+    assert counts["EPSVoltageSet"] == 4
+    assert counts["ACChgEndSOC"] == 1
+
+
+def test_published_eps_key_lands_on_the_esps_entity(coordinator, monkeypatch):
+    """Issues #112 / #115: the dongle publishes SOCLowLimitForEPSDischg; the entity has
+    always been keyed SOCLowLimitForESPSDischg and never got a value."""
+    assert PAYLOAD_KEY_ALIASES["soclowlimitforepsdischg"] == "soclowlimitforespsdischg"
+    monkeypatch.setattr(coordinator, "determine_entity_type", MagicMock(return_value="number"))
+    _run(coordinator.process_message(
+        "dongle-test", "dongle-test/hold", json.dumps({"SOCLowLimitForEPSDischg": 20})))
+    assert coordinator.entities["number.dongle_test_soclowlimitforespsdischg"] == 20
+
+
+def test_setting_event_with_eps_key_lands_on_the_esps_entity(coordinator, monkeypatch):
+    coordinator._self_write_ledger = {}
+    coordinator._self_write_dedup_window = 10.0
+    monkeypatch.setattr(coordinator, "determine_entity_type", MagicMock(return_value="number"))
+    _run(coordinator.process_message(
+        "dongle-test", "dongle-test/setting/updated",
+        json.dumps({"setting": "SOCLowLimitForEPSDischg", "value": "15", "from": "Lux"})))
+    assert coordinator.entities["number.dongle_test_soclowlimitforespsdischg"] == 15
+
+
+def test_select_accepts_integral_float_values():
+    from custom_components.monitormysolar.select import value_to_option
+    assert value_to_option(["50 Hz", "60 Hz"], [50, 60], 60.0) == "60 Hz"
+    assert value_to_option(["50 Hz", "60 Hz"], [50, 60], 60.5) is None
+
+
+@pytest.mark.parametrize("platform,cls_name,extra", [
+    ("number", "InverterNumber", ("holdbank1", "dongle-X")),
+    ("switch", "InverterSwitch", ("holdbank1", "dongle-X")),
+    ("select", "InverterSelect", ("dongle-X",)),
+    ("time", "InverterTime", ("dongle-X",)),
+])
+def test_setting_platforms_honour_disabled_by_default(platform, cls_name, extra):
+    import importlib
+    mod = importlib.import_module(f"custom_components.monitormysolar.{platform}")
+    cls = getattr(mod, cls_name)
+    entry = MagicMock()
+    entry.entry_id = "e1"
+    entry.data = {"inverter_brand": "lux"}
+    entry.runtime_data = MagicMock()
+    entry.runtime_data._dongle_ids = ["dongle-X"]
+    entry.runtime_data.build_entity_id = lambda t, d, u: f"{t}.dongle_x_{u.lower()}"
+    entry.runtime_data.get_formatted_dongle_id = lambda d: "dongle_x"
+    info = {"name": "T", "unique_id": "BatLowSOC", "min": 0, "max": 90, "options": ["a", "b"],
+            "entity_registry_enabled_default": False}
+    ent = cls(info, MagicMock(), entry, *extra)
+    assert ent._attr_entity_registry_enabled_default is False
+    info.pop("entity_registry_enabled_default")
+    assert cls(info, MagicMock(), entry, *extra)._attr_entity_registry_enabled_default is True

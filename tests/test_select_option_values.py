@@ -31,10 +31,12 @@ def test_value_mask_drops_the_packed_high_byte():
 
 
 def test_ciaa_pv_input_mode_catalog_row():
+    """ciaa shares the off-grid PV input option set: three modes at values 0 / 3 / 4,
+    masked to the low byte. Other families have their own rows (see settings matrix)."""
     from custom_components.monitormysolar.const import ENTITIES
-    rows = [e for e in ENTITIES["Lux"]["select"]["holdbank1"] if e["unique_id"] == "PVInputModel"]
+    rows = [e for bank in ENTITIES["Lux"]["select"].values() for e in bank
+            if e["unique_id"] == "PVInputModel" and "ciaa" in e.get("allowed_firmware_codes", [])]
     assert len(rows) == 1
-    assert rows[0]["options"] == OPTS
+    assert len(rows[0]["options"]) == 3
     assert rows[0]["option_values"] == VALS
     assert rows[0]["value_mask"] == 255
-    assert rows[0]["allowed_firmware_codes"] == ["ciaa"]

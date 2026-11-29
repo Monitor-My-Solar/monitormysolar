@@ -24,7 +24,9 @@ from .const import (
     LOGGER,
     PLATFORMS,
     dongle_chip_key,
+    PAYLOAD_KEY_ALIASES,
 )
+from .settings_matrix import MATRIX_SETTING_NAMES, settings_for_code
 
 # "Charge Based on:" options that make the AC-charge voltage / SOC entities
 # apply. One list each, used by both the availability check and the reason
@@ -618,6 +620,21 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         if min_fw and self.dongle_fw_at_least(dongle_id, min_fw) is False:
             return False
         code = (self.get_firmware_code(dongle_id) or "").strip().lower()
+
+        # Per-model settings matrix (settings_matrix.py, generated from the MMS catalogue):
+        # for a firmware code it knows, a catalogue setting is offered exactly when that
+        # model has it. A name with several definitions (ACChargeType, PVInputModel, ...)
+        # still picks its per-model variant through the group/code tags below; a name with
+        # one definition ignores its tags for known codes - they only gate unknown codes.
+        uid = entity_def.get("unique_id")
+        if uid in MATRIX_SETTING_NAMES and self.inverter_brand.lower() == "lux":
+            offered = settings_for_code(code)
+            if offered is not None:
+                if uid not in offered:
+                    return False
+                if self._lux_variant_counts().get(uid, 0) <= 1:
+                    return True
+
         excluded = entity_def.get("excluded_firmware_codes")
         if excluded and code in {c.strip().lower() for c in excluded}:
             return False
@@ -630,6 +647,16 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         if not allowed_groups:
             return group != "midbox"
         return group in allowed_groups
+
+    _variant_counts_cache: dict[str, int] | None = None
+
+    @classmethod
+    def _lux_variant_counts(cls) -> dict[str, int]:
+        """Definitions per unique_id on the Lux writable platforms (computed once)."""
+        if cls._variant_counts_cache is None:
+            from .const import lux_setting_variant_counts
+            cls._variant_counts_cache = lux_setting_variant_counts()
+        return cls._variant_counts_cache
 
     def is_gridboss_dongle(self, dongle_id: str) -> bool:
         """Check if a specific dongle is the GridBoss dongle."""
@@ -2455,6 +2482,8 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
                     self.update_quick_charge_duration(dongle_id, state)
 
                 formatted_entity_id_suffix = entity_id_suffix.lower().replace("-", "_").replace(":", "_")
+                # Keys the dongle spells differently from the entity id users have (#112/#115).
+                formatted_entity_id_suffix = PAYLOAD_KEY_ALIASES.get(formatted_entity_id_suffix, formatted_entity_id_suffix)
                 entity_type = self.determine_entity_type(formatted_entity_id_suffix)
                 entity_id = self.build_entity_id(entity_type, dongle_id, formatted_entity_id_suffix)
                 self.entities[entity_id] = state
@@ -2503,6 +2532,7 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         if not setting or value is None:
             return False
         formatted_suffix = setting.lower().replace("-", "_").replace(":", "_")
+        formatted_suffix = PAYLOAD_KEY_ALIASES.get(formatted_suffix, formatted_suffix)
 
         # Quick-charge tracking. The dongle names the enable bit
         # "QuickCharge" in this echo (vs "ubQuickChgStartEn" in hold

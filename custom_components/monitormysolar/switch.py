@@ -117,6 +117,7 @@ class InverterSwitch(MonitorMySolarEntity, SwitchEntity):
         self._manufacturer = entry.data.get("inverter_brand")
         self._previous_state = None
         self._user_initiated_change = False
+        self._attr_entity_registry_enabled_default = entity_info.get("entity_registry_enabled_default", True)
 
         super().__init__(self.coordinator)
 

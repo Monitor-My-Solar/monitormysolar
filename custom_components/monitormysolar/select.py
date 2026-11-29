@@ -33,6 +33,8 @@ def value_to_option(options, option_values, value, value_mask=None):
     """
     if isinstance(value, bool):
         value = int(value)
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
     if not isinstance(value, int):
         return None
     if value_mask is not None:
@@ -105,6 +107,7 @@ class InverterSelect(MonitorMySolarEntity, SelectEntity):
         self._option_values = entity_info.get("option_values")
         self._value_mask = entity_info.get("value_mask")
         self._manufacturer = entry.data.get("inverter_brand")
+        self._attr_entity_registry_enabled_default = entity_info.get("entity_registry_enabled_default", True)
 
         super().__init__(self.coordinator)
 

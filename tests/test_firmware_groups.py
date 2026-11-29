@@ -129,12 +129,24 @@ def test_excluded_firmware_codes_wins_over_group(coordinator):
 
 
 def test_allowed_firmware_codes_exact(coordinator):
-    entity = {"unique_id": "ACChargeBatCurrent", "allowed_firmware_codes": ["ciaa"]}
+    # A name outside the settings matrix: the exact-code list is the whole rule.
+    entity = {"unique_id": "x_exact_only", "allowed_firmware_codes": ["ciaa"]}
     _set_fw(coordinator, "CIAA")
     assert coordinator.entity_allowed_for_dongle("d", entity) is True
     _set_fw(coordinator, "ceaa")  # same offgrid group, different code
     assert coordinator.entity_allowed_for_dongle("d", entity) is False
     _set_fw(coordinator, "FAAB")
+    assert coordinator.entity_allowed_for_dongle("d", entity) is False
+
+
+def test_matrix_overrides_exact_codes_for_catalogue_settings(coordinator):
+    """For a firmware code the settings matrix knows, a single-definition catalogue
+    setting is offered wherever that model has it, whatever its old tag says
+    (ACChargeBatCurrent was tagged ciaa-only but off-grid units have it too)."""
+    entity = {"unique_id": "ACChargeBatCurrent", "allowed_firmware_codes": ["ciaa"]}
+    _set_fw(coordinator, "ceaa")
+    assert coordinator.entity_allowed_for_dongle("d", entity) is True
+    _set_fw(coordinator, "AAAA")  # 1-phase hybrid: not in its list
     assert coordinator.entity_allowed_for_dongle("d", entity) is False
 
 

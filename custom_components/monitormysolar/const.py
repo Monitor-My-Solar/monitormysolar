@@ -701,6 +701,12 @@ ENTITIES = {
                 ],
             },
             "switch": {
+                "catalogue": [
+                    # See the number "catalogue" bank note.
+                    {"name": "Buzzer", "type": "switch", "unique_id": "BuzzerEn", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Wind Turbine Mode (DC3)", "type": "switch", "unique_id": "DC3WindTurbineEn", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Parallel Data Sync", "type": "switch", "unique_id": "ParallelDataSync", "source": "holdbank_catalogue", "device_group": "Controls"},
+                ],
                 "dongle": [
                     # Hold: a dongle feature, in HA + MMS only (not in the Lux app). Gated on status hold.supported.
                     {"name": "Hold Enable (dongle)", "type": "switch", "unique_id": "HoldEnable", "dongle_feature": "hold", "requires_status": "hold.supported", "source": "dongle", "device_group": "Hold (dongle)"},
@@ -791,6 +797,37 @@ ENTITIES = {
                 ]
             },
             "number": {
+                "catalogue": [
+                    # Settings the MMS catalogue offers that HA did not have (2026-11-29). Which models
+                    # get each one is decided by settings_matrix.py, not by group tags here. Entries marked
+                    # entity_registry_enabled_default False have a write path the dongle firmware has only
+                    # paper-checked (never written from a dongle): enable them after one test write.
+                    {"name": "AC Charge End (SOC %)", "type": "number", "unique_id": "ACChgEndSOC", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Battery Low Recovery SOC (%)", "type": "number", "unique_id": "BatLowBackSOC", "unit": "%", "min": 20, "max": 100, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Battery Low Recovery Voltage (V)", "type": "number", "unique_id": "BatLowBackVoltage", "unit": "V", "min": 42, "max": 52, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Battery Low SOC (%)", "type": "number", "unique_id": "BatLowSOC", "unit": "%", "min": 0, "max": 90, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Battery Low Voltage (V)", "type": "number", "unique_id": "BatLowVoltage", "unit": "V", "min": 40, "max": 50, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Battery to Grid Transfer SOC (%)", "type": "number", "unique_id": "BatLowtoUtilitySOC", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Battery to Grid Transfer Voltage (V)", "type": "number", "unique_id": "BatLowtoUtilityVoltage", "unit": "V", "min": 44.4, "max": 51.4, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Discharge Resume SOC (%)", "type": "number", "unique_id": "DeltaSOC", "unit": "%", "min": 5, "max": 80, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Discharge Resume Voltage (V)", "type": "number", "unique_id": "DeltaVolt", "unit": "V", "min": 2, "max": 10, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Equalization Interval (days)", "type": "number", "unique_id": "EqualizationInterval", "unit": "d", "min": 0, "max": 365, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Equalization Duration (hours)", "type": "number", "unique_id": "EqualizationTime", "unit": "h", "min": 0, "max": 24, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Generator Cool-Down Time (min)", "type": "number", "unique_id": "GenCoolDownTime", "unit": "min", "min": 0, "max": 25.5, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls", "entity_registry_enabled_default": False},
+                    {"name": "Grid Peak Shaving Power 1 (kW)", "type": "number", "unique_id": "GridPeakShavingPower", "unit": "kW", "min": 0, "max": 24, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Grid Peak Shaving Power 2 (kW)", "type": "number", "unique_id": "GridPeakShavingPower1", "unit": "kW", "min": 0, "max": 24, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Grid Peak Shaving SOC 1 (%)", "type": "number", "unique_id": "GridPeakShavingSOC", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Grid Peak Shaving SOC 2 (%)", "type": "number", "unique_id": "GridPeakShavingSOC1", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Grid Peak Shaving Voltage 1 (V)", "type": "number", "unique_id": "GridPeakShavingVolt", "unit": "V", "min": 0, "max": 59, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Grid Peak Shaving Voltage 2 (V)", "type": "number", "unique_id": "GridPeakShavingVolt1", "unit": "V", "min": 0, "max": 59, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Lead-Acid Capacity (Ah)", "type": "number", "unique_id": "LeadCapacity", "unit": "Ah", "min": 50, "max": 5000, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "SOC Calibration Voltage 1 (V)", "type": "number", "unique_id": "SOCCurve_BatVolt1", "unit": "V", "min": 40, "max": 60, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls", "entity_registry_enabled_default": False},
+                    {"name": "SOC Calibration Voltage 2 (V)", "type": "number", "unique_id": "SOCCurve_BatVolt2", "unit": "V", "min": 40, "max": 60, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls", "entity_registry_enabled_default": False},
+                    {"name": "Battery Inner Resistance (mOhm)", "type": "number", "unique_id": "SOCCurve_InnerResistance", "unit": "mΩ", "min": 0, "max": 100, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "SOC Calibration SOC 1 (%)", "type": "number", "unique_id": "SOCCurve_SOC1", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "SOC Calibration SOC 2 (%)", "type": "number", "unique_id": "SOCCurve_SOC2", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Export Lock Power (kW)", "type": "number", "unique_id": "ubExportLockPower", "unit": "kW", "min": 0, "max": 25.5, "step": 0.1, "mode": "slider", "source": "holdbank_catalogue", "device_group": "Controls"},
+                ],
                 "hold": [ 
                     {"name": "Smart Load On Voltage", "type": "number", "unique_id": "SmartLoadOnVolt", "unit": "v", "min": 40, "max": 59 , "mode": "slider", "device_group": "Controls", "allowed_groups": ["GEN", "offgrid"]},
                     {"name": "Smart Load Off Voltage", "type": "number", "unique_id": "SmartLoadOffVolt", "unit": "v", "min": 40, "max": 59 , "mode": "slider", "device_group": "Controls", "allowed_groups": ["GEN", "offgrid"]},
@@ -804,10 +841,10 @@ ENTITIES = {
                 ],
                 "holdbank2": [
                     {"name": "Active Power (Max Output power)", "type": "number", "unique_id": "ActivePowerPercentCMD", "unit": "%", "min": 0, "max": 100 , "mode": "slider", "source": "holdbank2", "device_group": "Controls", "allowed_groups": ["GEN","legacy", "ac_coupled"]},
-                    #{"name": "Charge Power Rate", "type": "number", "unique_id": "ChargePowerPercentCMD", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank2", "device_group": "Controls", "allowed_groups": ["legacy", "ac_coupled"]},
+                    {"name": "Charge Power Rate (%)", "type": "number", "unique_id": "ChargePowerPercentCMD", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank2", "device_group": "Controls", "allowed_groups": ["legacy", "ac_coupled"]},
                     {"name": "System Discharge Power Rate", "type": "number", "unique_id": "DischgPowerPercentCMD", "unit": "%", "min": 0, "max": 100 , "mode": "slider", "source": "holdbank2", "device_group": "Controls"}, # Always % no matter machine type All machines
-                    {"name": "AC Charge Rate kW", "type": "number", "unique_id": "ACChgPowerCMD", "unit": "kW", "min": 0, "max": 24, "step": 0.1, "mode": "slider", "source": "holdbank2", "device_group": "Controls", "allowed_groups": ["GEN", "offgrid"], "display_scale": 10},
-                    {"name": "AC Charge Rate %", "type": "number", "unique_id": "ACChgPowerCMD", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank2", "device_group": "Controls", "allowed_groups": ["legacy"]},
+                    {"name": "AC Charge Rate kW", "type": "number", "unique_id": "ACChgPowerCMD", "unit": "kW", "min": 0, "max": 24, "step": 0.1, "mode": "slider", "source": "holdbank2", "device_group": "Controls", "allowed_groups": ["GEN", "offgrid", "threephase"], "display_scale": 10},
+                    {"name": "AC Charge Rate %", "type": "number", "unique_id": "ACChgPowerCMD", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank2", "device_group": "Controls", "allowed_groups": ["legacy", "ac_coupled"]},
                     {"name": "AC Charge Stop SOC", "type": "number", "unique_id": "ACChgSOCLimit", "unit": "%", "min": 0, "max": 100, "mode": "slider", "class": "BATTERY", "source": "holdbank2", "device_group": "Controls"},
                     {"name": "AC Charge Start SOC", "type": "number", "unique_id": "ACChgStartSOC", "unit": "%", "min": 0, "max": 100, "mode": "slider", "class": "BATTERY", "source": "holdbank2", "device_group": "Controls"},
                     {"name": "Charge First Rate", "type": "number", "unique_id": "ChgFirstPowerCMD", "unit": "%", "min": 0, "max": 100, "mode": "slider", "source": "holdbank2", "device_group": "Controls", "allowed_groups": ["GEN", "legacy"]},
@@ -873,8 +910,8 @@ ENTITIES = {
                     {"name": "NEC 120 Current Limit", "type": "number", "unique_id": "NEC_120CurrLimit", "unit": "A", "min": 0, "max": 200, "mode": "slider", "allowed_groups": ["midbox"], "source": "gridboss_holdbank2", "device_group": "GridBoss Controls"},
                 ],
                 "holdbank3": [
-                    {"name": "Force Discharge Power Rate kW", "type": "number", "unique_id": "ForcedDischgPowerCMD", "unit": "kW", "min": 0, "max": 24 , "step": 0.1, "mode": "slider", "source": "holdbank3", "allowed_groups": ["GEN", "offgrid"], "device_group": "Controls", "display_scale": 10}, # KW for GEN units % for Legcay A***/B*** These need to be Derrived not manually written
-                    {"name": "Force Discharge Power Rate %", "type": "number", "unique_id": "ForcedDischgPowerCMD", "unit": "%", "min": 0, "max": 100 , "mode": "slider", "source": "holdbank3", "allowed_groups": ["legacy"], "device_group": "Controls"},
+                    {"name": "Force Discharge Power Rate kW", "type": "number", "unique_id": "ForcedDischgPowerCMD", "unit": "kW", "min": 0, "max": 24 , "step": 0.1, "mode": "slider", "source": "holdbank3", "allowed_groups": ["GEN", "offgrid", "threephase"], "device_group": "Controls", "display_scale": 10}, # KW for GEN units % for Legcay A***/B*** These need to be Derrived not manually written
+                    {"name": "Force Discharge Power Rate %", "type": "number", "unique_id": "ForcedDischgPowerCMD", "unit": "%", "min": 0, "max": 100 , "mode": "slider", "source": "holdbank3", "allowed_groups": ["legacy", "ac_coupled"], "device_group": "Controls"},
                     {"name": "Force Discharge SOC Limit", "type": "number", "unique_id": "ForcedDischgSOCLimit", "unit": "%", "min": 0, "max": 100 , "mode": "slider", "source": "holdbank3", "device_group": "Controls", "allowed_groups": ["GEN", "legacy", "ac_coupled"]}, # Always % no matter the machine
                     {"name": "Lead acid Charge Rate (A)", "type": "number", "unique_id": "ChargeRate", "unit": "A", "min": 0, "max": 140, "firmware_max_values": {"FAAA": 250, "FAAB": 250, "EAAA": 195, "EAAB": 195, "HAAA": 195, "ccaa": 250, "ceaa": 250, "AAAA": 78, "AAAB": 78, "BAAA": 78, "BAAB": 78}, "mode": "slider", "native_unit": "A", "class": "CURRENT", "source": "holdbank3", "device_group": "Controls"},
                     {"name": "Lead Acid Discharge Rate (A)", "type": "number", "unique_id": "DischgRate", "unit": "A", "min": 0, "max": 140, "firmware_max_values": {"FAAA": 250, "FAAB": 250, "EAAA": 195, "EAAB": 195, "HAAA": 195, "ccaa": 250, "ceaa": 250, "AAAA": 78, "AAAB": 78, "BAAA": 78, "BAAB": 78}, "mode": "slider", "native_unit": "A", "class": "CURRENT", "source": "holdbank3", "device_group": "Controls"},
@@ -885,8 +922,8 @@ ENTITIES = {
                     # group split below).
                     {"name": "CT Offset (W)", "type": "number", "unique_id": "wCT_PowerOffset", "unit": "W", "min": -199, "max": 199, "mode": "slider", "native_unit": "W", "class": "POWER", "source": "holdbank3", "allowed_groups": ["legacy", "ac_coupled", "offgrid"], "device_group": "Controls"},
                     {"name": "CT Offset (W)", "type": "number", "unique_id": "wCT_PowerOffset", "unit": "W", "min": -1000, "max": 1000, "mode": "slider", "native_unit": "W", "class": "POWER", "source": "holdbank3", "allowed_groups": ["GEN", "threephase"], "device_group": "Controls"},
-                    {"name": "Export Power (%)", "type": "number", "unique_id": "MaxBackFlow", "unit": "W", "min": 0, "max": 200 , "mode": "slider", "source": "holdbank3", "allowed_groups": ["legacy"], "device_group": "Controls"},
-                    {"name": "Export Power (kW)", "type": "number", "unique_id": "MaxBackFlow", "unit": "kW", "min": 0, "max": 24 , "step": 0.1, "mode": "slider", "source": "holdbank3", "allowed_groups": ["GEN", "offgrid"], "device_group": "Controls", "display_scale": 10},
+                    {"name": "Export Power (%)", "type": "number", "unique_id": "MaxBackFlow", "unit": "%", "min": 0, "max": 100 , "mode": "slider", "source": "holdbank3", "allowed_groups": ["legacy", "ac_coupled"], "device_group": "Controls"},
+                    {"name": "Export Power (kW)", "type": "number", "unique_id": "MaxBackFlow", "unit": "kW", "min": 0, "max": 24 , "step": 0.1, "mode": "slider", "source": "holdbank3", "allowed_groups": ["GEN", "offgrid", "threephase"], "device_group": "Controls", "display_scale": 10},
                     {"name": "On-grid Discharge Cut-off SOC Limit", "type": "number", "unique_id": "EOD", "unit": "%", "min": 0, "max": 90, "mode": "slider", "source": "holdbank3", "device_group": "Controls"},
                     {"name": "Off-grid Battery Voltage Cut off", "type": "number", "unique_id": "CutVoltForDischg", "unit": "V", "step": 0.1, "min": 40, "max": 56, "mode": "slider", "source": "holdbank3", "device_group": "Controls"},
                     # The overall charge-current limit from every source (grid, generator, solar).
@@ -921,10 +958,25 @@ ENTITIES = {
                 ],
             },
             "select": {
+                "catalogue": [
+                    # See the number "catalogue" bank note. option_values are the raw setting values;
+                    # per-model option sets carry allowed_firmware_codes.
+                    {"name": "EPS Frequency", "type": "select", "unique_id": "EPSFreqSet", "options": ["50 Hz", "60 Hz"], "option_values": [50, 60], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Gen Charge By", "type": "select", "unique_id": "GenChargeType", "options": ["Battery Voltage", "Battery SOC"], "option_values": [0, 1], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "On-Grid Working Mode", "type": "select", "unique_id": "OnGridWorkingMode", "options": ["Self consumption", "Charge first"], "option_values": [0, 1], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "PV CT Sample Ratio", "type": "select", "unique_id": "PVCTSampleRatio", "options": ["1/1000", "1/3000", "1/2000"], "option_values": [0, 1, 2], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "EPS Voltage", "type": "select", "unique_id": "EPSVoltageSet", "options": ["202 V", "208 V", "220 V", "230 V", "240 V"], "option_values": [202, 208, 220, 230, 240], "allowed_firmware_codes": ["ACAA", "ACAB", "EAAA", "EAAB", "FAAA", "FAAB", "FCAA", "GAAA", "GAAB", "GBaA", "HAAA", "HAAB", "ciaa"], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "EPS Voltage", "type": "select", "unique_id": "EPSVoltageSet", "options": ["208 V", "220 V", "230 V", "240 V"], "option_values": [208, 220, 230, 240], "allowed_firmware_codes": ["BAAA", "BAAB"], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "EPS Voltage", "type": "select", "unique_id": "EPSVoltageSet", "options": ["127/220 V three-phase", "100/200 V split-phase", "120/208 V", "110/220 V", "115/230 V", "120/240 V"], "option_values": [127, 200, 208, 220, 230, 240], "allowed_firmware_codes": ["ccaa", "ceaa"], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "EPS Voltage", "type": "select", "unique_id": "EPSVoltageSet", "options": ["200 V", "208 V", "220 V", "230 V", "240 V"], "option_values": [200, 208, 220, 230, 240], "allowed_firmware_codes": ["cBaa", "cbaa", "cbba", "cfaa"], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "PV Input Mode", "type": "select", "unique_id": "PVInputModel", "options": ["No PV", "PV1 only", "PV2 only", "PV1 and PV2 on the same string", "PV1 and PV2 on different strings"], "option_values": [0, 1, 2, 3, 4], "value_mask": 255, "allowed_firmware_codes": ["AAAA", "AAAB", "ACAA", "ACAB", "BAAA", "BAAB", "HAAA", "HAAB"], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "PV Input Mode", "type": "select", "unique_id": "PVInputModel", "options": ["DC source mode", "Parallel MPPT inputs", "Independent MPPT inputs"], "option_values": [0, 3, 4], "value_mask": 255, "allowed_firmware_codes": ["cBaa", "cbaa", "cbba", "ccaa", "ceaa", "cfaa", "ciaa"], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "PV Input Mode", "type": "select", "unique_id": "PVInputModel", "options": ["No PV connected", "PV1 connected", "PV2 connected", "PV3 connected", "PV1 & PV2 connected", "PV1 & PV3 connected", "PV2 & PV3 connected", "PV1, PV2 & PV3 connected"], "option_values": [0, 1, 2, 3, 4, 5, 6, 7], "value_mask": 255, "allowed_firmware_codes": ["EAAA", "EAAB", "FAAA", "FAAB", "FCAA"], "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "PV Input Mode", "type": "select", "unique_id": "PVInputModel", "options": ["No PV parallel", "PV1, PV2 connect same panel string", "PV1, PV3 connect same panel string", "PV2, PV3 connect same panel string", "PV1, PV2, PV3 connect same panel string"], "option_values": [0, 1, 2, 3, 4], "value_mask": 255, "allowed_firmware_codes": ["GAAA", "GAAB", "GBaA"], "source": "holdbank_catalogue", "device_group": "Controls"},
+                ],
                 "holdbank1": [
                     # GEN3 ciaa offers Empty / Parallel / Independent only; the value also
                     # carries a read-only field, hence value_mask.
-                    {"name": "PV Input Mode", "type": "select", "unique_id": "PVInputModel", "options": ["Empty", "Parallel MPPT Inputs", "Independent MPPT Inputs"], "option_values": [0, 3, 4], "value_mask": 255, "source": "holdbank1", "allowed_firmware_codes": ["ciaa"], "device_group": "Controls"},
                 ],
                 "holdbank3": [
                     {"name": "CT Sample Ratio", "type": "select", "unique_id": "CTSampleRatio", "options": ["1:1000", "1:3000"], "source": "holdbank3", "device_group": "Controls"},
@@ -1029,6 +1081,17 @@ ENTITIES = {
             },
 
             "time": {
+                "catalogue": [
+                    # See the number "catalogue" bank note.
+                    {"name": "Generator Time 1 Start", "type": "time", "unique_id": "GenStart", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Generator Time 1 End", "type": "time", "unique_id": "GenEnd", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Generator Time 2 Start", "type": "time", "unique_id": "GenStart1", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Generator Time 2 End", "type": "time", "unique_id": "GenEnd1", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Peak Shaving 1 Start", "type": "time", "unique_id": "PeakShavingStart", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Peak Shaving 1 End", "type": "time", "unique_id": "PeakShavingEnd", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Peak Shaving 2 Start", "type": "time", "unique_id": "PeakShavingStart1", "source": "holdbank_catalogue", "device_group": "Controls"},
+                    {"name": "Peak Shaving 2 End", "type": "time", "unique_id": "PeakShavingEnd1", "source": "holdbank_catalogue", "device_group": "Controls"},
+                ],
                 "dongle": [
                     # Hold windows: dongle feature, HA + MMS only (not in the Lux app).
                     {"name": "Hold Window 1 Start (dongle)", "type": "time", "unique_id": "Hold1Start", "dongle_feature": "hold", "requires_status": "hold.supported", "source": "dongle", "device_group": "Hold (dongle)"},
@@ -1346,3 +1409,29 @@ ENTITIES = {
             ],
         },
     }
+
+
+# Keys the dongle publishes under a different spelling than the entity unique_id users
+# already have (lower-cased, as the hold payload loop formats them).
+PAYLOAD_KEY_ALIASES = {
+    # Off-grid discharge cut-off SOC: published as ...EPS..., the entity keeps the ...ESPS...
+    # id it has always had (issues #112 / #115). The dongle accepts writes under both spellings.
+    "soclowlimitforepsdischg": "soclowlimitforespsdischg",
+}
+
+
+def lux_setting_variant_counts() -> dict[str, int]:
+    """How many entity definitions share each unique_id across the Lux writable platforms.
+
+    A name with several definitions (ACChargeType, PVInputModel, ...) has per-model variants
+    picked by their allowed_groups / allowed_firmware_codes tags; a name with one definition
+    is offered or hidden purely by settings_matrix.py for the models it knows.
+    """
+    counts: dict[str, int] = {}
+    for platform in ("number", "select", "switch", "time", "button"):
+        for bank in ENTITIES.get("Lux", {}).get(platform, {}).values():
+            for entity in bank:
+                uid = entity.get("unique_id")
+                if uid:
+                    counts[uid] = counts.get(uid, 0) + 1
+    return counts

@@ -1,6 +1,16 @@
 # Changelog
 ## Unreleased
 
+#### Settings per inverter model (from the Monitor My Solar catalogue)
+- **Each inverter model now gets exactly the settings it has.** The integration used to pick settings by the first letter of the firmware code (six broad groups). It now follows the per-model list the Monitor My Solar dashboard uses, which mirrors the inverter maker's own app: for example an off-grid unit no longer shows AC-couple thresholds, EPS or peak shaving it does not have, and a legacy 1-phase hybrid no longer shows the DC current limits it does not use (it has the percent commands instead). Firmware codes the list does not know keep the old group rules. Grid-code / grid-protection parameters and machine identity settings are never offered. Entities that disappear for your model show as *no longer provided*; remove them from the entity list.
+- **New settings** where a model has them: AC Charge End SOC, EPS Voltage and EPS Frequency (option lists per model), PV Input Mode on every model (per-model option lists; was Gen3 only), Charge Power Rate (%) on 1-phase hybrids and AC-coupled units, Grid Peak Shaving power / SOC / voltage and the two peak-shaving windows, Gen Charge By, generator time windows and cool-down (Gen3), battery-low SOC / voltage thresholds and their recovery values, battery-to-grid transfer thresholds, equalization interval / duration, lead-acid capacity, the SOC calibration curve, export lock power, wind-turbine (DC3) mode, buzzer, on-grid working mode, PV CT sample ratio and Parallel Data Sync.
+- Three of the new entities are **disabled by default** (enable them in the entity settings after a test write): *SOC Calibration Voltage 1 / 2* and *Generator Cool-Down Time*. The dongle firmware has paper-checked their write scaling but never written them from a dongle. Equalization Voltage and PV Start-Up Voltage are deliberately not offered yet: the dongle writes them in a different scale than it would receive from Home Assistant.
+- Three-phase units get the kW AC-charge / force-discharge / export power settings; AC-coupled units get the percent versions. *Export Power (%)* on legacy units is now 0–100 % (was labelled % but ranged 0–200 W).
+- Selects accept whole-number floats from the dongle (`60.0` → "60 Hz").
+
+#### Fixed
+- **Off-grid Discharge Cut-off SOC Limit was always unknown** (#112, #115): the dongle publishes this value under a slightly different spelling than the entity has always used, so the entity only ever showed what you last wrote. The published key is now routed onto the entity (and its live setting events too). The entity id does not change, so your history and automations are kept.
+- **12000XP / ceaa (#115)**: AC Charge End SOC and AC Charge Battery Current are now offered on off-grid units (they were Gen3 only).
 #### Hold (dongle feature, needs a dongle firmware with Hold)
 - **New Hold entities**: *Hold Enable (dongle)* and *Hold Window 1–3 Start / End (dongle)*. Inside a Hold window the battery does not discharge, and it goes back to normal afterwards. The dongle runs this on its own clock, so it keeps working without the cloud.
 - **These are dongle settings, not inverter settings.** They exist in Home Assistant and Monitor My Solar only, not in the Lux app or the Lux cloud. They sit in their own *Hold (dongle)* group.

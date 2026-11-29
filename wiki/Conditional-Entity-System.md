@@ -82,6 +82,12 @@ Each SmartLoad can operate in two modes:
 - **SmartLoad3**: ❌ Disabled → All entities show error messages (except Enable switch)
 - **SmartLoad4**: ❌ Disabled → All entities show error messages (except Enable switch)
 
+## Which settings your inverter gets
+
+Settings entities are created per inverter model. The integration carries a list, generated from the Monitor My Solar settings catalogue (the same per-model rules the MMS dashboard follows, which mirror the inverter maker's own app), of which settings each firmware code offers. A model only gets the settings it has: an off-grid unit does not get AC-couple thresholds or peak shaving, a legacy 1-phase hybrid gets the percent charge/discharge commands rather than DC current limits, and so on. Settings with per-model option lists (EPS Voltage, PV Input Mode, Charge Based On) show the options for your model.
+
+Firmware codes the list does not know fall back to the older first-letter groups (`legacy`, `GEN`, `ac_coupled`, `threephase`, `offgrid`, `midbox`). Grid-code / grid-protection parameters and machine identity settings are never offered in Home Assistant. Some newer entities are disabled by default because writing them from a dongle has not been exercised yet; enable them from the entity settings if you need them.
+
 ## Three-Phase Units (G*** firmware, e.g. GAAB)
 
 Three-phase hybrids are the `threephase` firmware group. On top of the standard entity set they get:

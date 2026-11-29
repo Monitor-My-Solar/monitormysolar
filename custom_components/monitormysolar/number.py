@@ -114,6 +114,7 @@ class InverterNumber(MonitorMySolarEntity, NumberEntity):
         # display_scale divides on display AND multiplies on send.
         self._display_scale = entity_info.get("display_scale", 1)
         self._user_initiated_change = False
+        self._attr_entity_registry_enabled_default = entity_info.get("entity_registry_enabled_default", True)
 
         super().__init__(self.coordinator)
 
