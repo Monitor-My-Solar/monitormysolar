@@ -100,6 +100,7 @@ const toMinutes = (hhmm) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 };
+const minToHhmm = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
 const hhmm = (v) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(String(v || ""));
   return m ? `${pad(m[1])}:${m[2]}` : "";
@@ -229,6 +230,58 @@ class MmsWorkingModeCard extends HTMLElement {
     return { slots, hasSlots, modes };
   }
 
+  /**
+   * Split the day into segments where the set of modes is constant. A minute
+   * belongs to a mode when its schedule slot says so or one of the mode's
+   * windows covers it. Each layer records where it came from (slot / window N)
+   * and whether that mode's switch is off. Pending (unsaved) paint is shown.
+   */
+  _segments(model) {
+    const cuts = new Set([0, 1440]);
+    if (model.hasSlots) for (let i = 1; i < SLOT_COUNT; i++) cuts.add(i * 30);
+    const wins = [];
+    for (const m of model.modes) {
+      for (const w of m.windowsState) {
+        const s = toMinutes(w.start);
+        const e = toMinutes(w.end);
+        if (s === null || e === null || s === e) continue;
+        cuts.add(s);
+        cuts.add(e);
+        wins.push({ mode: m.id, s, e, label: `window ${w.idx + 1}` });
+      }
+    }
+    const inWin = (w, t) => (w.e > w.s ? t >= w.s && t < w.e : t >= w.s || t < w.e);
+    const points = [...cuts].sort((a, b) => a - b);
+    const segs = [];
+    for (let k = 0; k < points.length - 1; k++) {
+      const from = points[k];
+      const to = points[k + 1];
+      const byMode = new Map();
+      const add = (mode, via) => {
+        if (!byMode.has(mode)) byMode.set(mode, []);
+        byMode.get(mode).push(via);
+      };
+      if (model.hasSlots) {
+        const i = Math.floor(from / 30);
+        const slotMode = this._pending[i] ?? model.slots[i];
+        if (slotMode && slotMode !== "self_use") add(slotMode, "schedule slot");
+      }
+      for (const w of wins) if (inWin(w, from)) add(w.mode, w.label);
+      const layers = [...byMode.entries()].map(([mode, via]) => ({
+        mode,
+        via,
+        off: !this._enabledFor(model, mode),
+      }));
+      // Switched-on modes first, so the bar reads "what happens" at a glance.
+      layers.sort((a, b) => Number(a.off) - Number(b.off));
+      const key = layers.map((l) => `${l.mode}:${l.off}:${l.via.join("/")}`).join("|");
+      const prev = segs[segs.length - 1];
+      if (prev && prev.key === key) prev.to = to;
+      else segs.push({ from, to, layers, key });
+    }
+    return segs;
+  }
+
   _enabledFor(model, modeId) {
     if (modeId === "self_use") return true;
     const m = model.modes.find((x) => x.id === modeId);
@@ -330,51 +383,40 @@ class MmsWorkingModeCard extends HTMLElement {
             }.</div>`
           : "";
 
-    // Bar
-    const bar = model.hasSlots
-      ? model.slots
-          .map((mode, i) => {
-            const shown = this._pending[i] ?? mode ?? "self_use";
-            const def = MODE_BY_ID[shown] || MODE_BY_ID.self_use;
-            const off = !this._enabledFor(model, shown);
-            const pending = this._pending[i] !== undefined;
-            const title = `${slotTime(i)}–${slotTime(i + 1 === SLOT_COUNT ? 0 : i + 1)} · ${def.label}${
-              off ? " (switched off)" : ""
-            }${pending ? " · not saved" : ""}`;
-            return `<div class="slot${off ? " off" : ""}${pending ? " pending" : ""}${this._brush ? " paintable" : ""}"
-              data-slot="${i}" style="--c:${def.color}" title="${esc(title)}"></div>`;
-          })
-          .join("")
-      : "";
+    // ONE bar for the whole day: what the inverter does at each minute, from
+    // the 48 schedule slots AND every mode's time windows together (the same
+    // picture the MMS web timeline draws). Overlapping modes split the height.
+    const segments = this._segments(model);
     const nowPct = (nowMin / 1440) * 100;
-
-    // Window overlay rows (modes with time windows)
-    const windowRows = model.modes
-      .filter((m) => m.windowsState.length)
-      .map((m) => {
-        const bands = m.windowsState
-          .map((w) => {
-            const s = toMinutes(w.start);
-            const e = toMinutes(w.end);
-            if (s === null || e === null || s === e) return "";
-            const seg = (a, b) =>
-              `<div class="band${m.enabled ? "" : " off"}" style="--c:${m.color};left:${(a / 1440) * 100}%;width:${
-                ((b - a) / 1440) * 100
-              }%" title="${esc(`${m.label} ${w.start}–${w.end}${m.enabled ? "" : " (switched off)"}`)}"></div>`;
-            return e > s ? seg(s, e) : seg(s, 1440) + seg(0, e);
-          })
-          .join("");
-        if (!bands) return "";
-        return `<div class="track" title="${esc(m.label)}">${bands}</div>`;
+    const bar = segments
+      .map((seg) => {
+        const left = (seg.from / 1440) * 100;
+        const width = ((seg.to - seg.from) / 1440) * 100;
+        const layers = seg.layers.length ? seg.layers : [{ mode: "self_use", off: false, via: [] }];
+        const title = `${minToHhmm(seg.from)}–${minToHhmm(seg.to)} · ${layers
+          .map((l) => `${MODE_BY_ID[l.mode].label}${l.off ? " (switched off)" : ""}${l.via.length ? ` [${l.via.join(", ")}]` : ""}`)
+          .join(" + ")}`;
+        return `<div class="seg" style="left:${left}%;width:${width}%" title="${esc(title)}">${layers
+          .map((l) => `<div class="layer${l.off ? " off" : ""}" style="--c:${MODE_BY_ID[l.mode].color}"></div>`)
+          .join("")}</div>`;
       })
       .join("");
+    // Transparent half-hour grid on top, only for painting the slot schedule.
+    const grid = model.hasSlots
+      ? Array.from({ length: SLOT_COUNT }, (_, i) => {
+          const pending = this._pending[i];
+          return `<div class="cell${this._brush ? " paintable" : ""}${pending ? " pending" : ""}" data-slot="${i}"${
+            pending ? ` style="--c:${MODE_BY_ID[pending].color}"` : ""
+          }></div>`;
+        }).join("")
+      : "";
 
     // Brush chips
     const pendingCount = Object.keys(this._pending).length;
     const brushes =
       editable && model.hasSlots
         ? `<div class="row brushes">
-            <span class="muted">Paint slots:</span>
+            <span class="muted">Paint the half-hour schedule:</span>
             ${model.modes
               .filter((m) => m.slot)
               .map(
@@ -429,13 +471,9 @@ class MmsWorkingModeCard extends HTMLElement {
       <ha-card header="${esc(cfg.title)}">
         <div class="body">
           ${managedNote}${holdNote}
-          ${
-            model.hasSlots
-              ? `<div class="bar-wrap"><div class="bar">${bar}</div>
-                   <div class="now" style="left:${nowPct}%" title="Now"></div></div>`
-              : ""
-          }
-          ${windowRows ? `<div class="tracks">${windowRows}</div>` : ""}
+          <div class="bar-wrap"><div class="bar">${bar}</div>
+            ${grid ? `<div class="grid">${grid}</div>` : ""}
+            <div class="now" style="left:${nowPct}%" title="Now"></div></div>
           <div class="hours">${[0, 3, 6, 9, 12, 15, 18, 21, 24]
             .map((h) => `<span style="left:${(h / 24) * 100}%">${pad(h % 24)}:00</span>`)
             .join("")}</div>
@@ -506,17 +544,17 @@ const STYLE = `<style>
   .note.hold { border-left-color: #2dd4bf; }
   .error { color: var(--error-color); font-size: 0.9em; }
   .bar-wrap { position: relative; }
-  .bar { display: grid; grid-template-columns: repeat(48, 1fr); height: 34px; border-radius: 6px; overflow: hidden;
-    touch-action: none; }
-  .slot { background: var(--c); border-right: 1px solid rgba(0,0,0,0.06); }
-  .slot.off { opacity: 0.45; background: repeating-linear-gradient(135deg, var(--c) 0 4px, transparent 4px 8px); }
-  .slot.pending { outline: 2px dashed var(--primary-text-color); outline-offset: -2px; }
-  .slot.paintable { cursor: crosshair; }
+  .bar { position: relative; height: 38px; border-radius: 6px; overflow: hidden; background: #60a5fa; }
+  .seg { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column;
+    border-right: 1px solid rgba(0,0,0,0.08); }
+  .layer { flex: 1; background: var(--c); }
+  .layer.off { background: repeating-linear-gradient(135deg, var(--c) 0 4px, rgba(255,255,255,0.55) 4px 8px); }
+  .grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(48, 1fr); touch-action: none; }
+  .cell { pointer-events: none; }
+  .cell.paintable { pointer-events: auto; cursor: crosshair; }
+  .cell.paintable:hover { box-shadow: inset 0 0 0 2px var(--primary-text-color); }
+  .cell.pending { box-shadow: inset 0 0 0 2px var(--primary-text-color); }
   .now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--error-color); pointer-events: none; }
-  .tracks { display: flex; flex-direction: column; gap: 3px; }
-  .track { position: relative; height: 8px; background: var(--divider-color); border-radius: 4px; }
-  .band { position: absolute; top: 0; bottom: 0; background: var(--c); border-radius: 4px; }
-  .band.off { opacity: 0.4; background: repeating-linear-gradient(135deg, var(--c) 0 3px, transparent 3px 6px); }
   .hours { position: relative; height: 14px; font-size: 0.7em; color: var(--secondary-text-color); }
   .hours span { position: absolute; transform: translateX(-50%); }
   .hours span:first-child { transform: none; }

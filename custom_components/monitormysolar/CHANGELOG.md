@@ -3,7 +3,7 @@
 
 #### Working Mode card (new)
 - **A dashboard card that shows and edits the inverter's working mode**, the same view as the Monitor My Solar web dashboard. Add it from the card picker (*Monitor My Solar Working Mode*) or with `type: custom:mms-working-mode-card`. It loads automatically with the integration; there is no separate resource to install.
-- Shows the day's 48 half-hour schedule slots, each mode's on/off switch and its time windows, with a now marker. It updates live. A mode that is set but switched off is drawn faded and striped.
+- **One bar for the whole day** shows what the inverter does at every minute: the 48 half-hour schedule slots and every mode's time windows together, the same picture as the MMS web timeline. Where two modes overlap, the bar splits to show both. A mode that is set but switched off is drawn faded and striped. Hover a section to see which mode it is and where it comes from (schedule slot or window). There is a marker for now, and it updates live.
 - Only shows the modes your inverter has: it uses the entities the integration creates for your model, so there is no peak shaving where the inverter has none.
 - Editable: pick a mode and paint it across slots, then save. You can also switch modes on and off, and change window times.
 - When the dongle reports that a Monitor My Solar battery plan is managing the battery, the card says so (you can still change settings). It shows when the dongle's Hold mode is running. Both need a dongle firmware that publishes them; the new *Control Mode*, *Hold State* and *Hold Ends* diagnostic sensors appear once it does.
