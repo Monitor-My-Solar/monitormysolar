@@ -1,8 +1,36 @@
 # Changelog
 ## Unreleased
 
+#### Fixed since 4.0.9.0 Beta
+- **No setting disappears unless it genuinely does not apply to your inverter.** 4.0.9.0 removed settings that a model did not have in the per-model list, including some that model really has. The per-model list now only adds settings. Everything your inverter had in 4.0.8.3 comes back, except:
+  - *Lead acid Charge Rate (A)* and *Lead Acid Discharge Rate (A)*, on every Lux model. They never showed a value, because the dongle reports these limits as *Charge Current DC(A)* and *Discharge Current DC(A) Lead Acid*. Those two entities carry the values and are now on every model, including 1-phase hybrids (A***) and AC-coupled units (B***), where 4.0.9.0 had dropped them.
+  - *Fast Zero Export* and *Grid Peak Shaving Enable* on off-grid units (SNA / 6000XP / 12000XP): an off-grid inverter has no grid export or grid peak shaving.
+  - *Eco Mode* on 12K / 8–10K / Gen 1 / Gen3 / GEN 6K units. Battery ECO is an off-grid function: no Lux or EG4 app shows it on a hybrid. It stays on off-grid units.
+- **Green Mode is called *Go To Off-Grid* on hybrids.** It is the same switch, but it does a different job depending on the model. On off-grid units it switches the backup output off when the load stays very low (about 60 W for 10 minutes), and it keeps the name *Green Mode* there. On 12K / 8–10K / Gen 1 / Gen3 / GEN 6K / three-phase units, the inverter maker's app calls it *Go to off-grid*: absolute zero export, the battery powers the house first and the grid does not help with loads. Only the name shown changes; the entity id, history and automations stay the same.
+- **Settings back from 4.0.8.3:**
+  - 12K / 8–10K / Gen units: *Green Mode* (now *Go To Off-Grid*, see above), *Battery Shared*, *System Discharge Power Rate*.
+  - Gen 1 units (H***): *Generator Charge Start / End Voltage*.
+  - Gen3 (ciaa): the *AC First* times, *Seamless off-grid switching*, *Charge Last*, *Micro Grid*.
+  - 1-phase hybrids and AC-coupled units: *Stop Discharge (Voltage)*, *On Grid Battery Voltage Cut off*, *Take Load Together*. AC-coupled units also get back *AC Charge Start SOC*, *Battery Discharge Start Point (W)* and *PV Grid Off*.
+  - Off-grid units: *AC Charge Rate*, *AC Couple* thresholds, *EPS*, *Ground neutral detection*, *Force Discharge Power Rate*, *Smart Load On / Off SOC*, *Charge Last*, *Micro Grid*, *CT Offset*, *Stop Discharge (Voltage)*, *Battery Discharge Start Point (W)*, and on some models *Discharge Control* and *Charge Priority*.
+- **New, where your model has them** (checked against the inverter maker's app and web portal):
+  - *Battery Shared* on 12K / 8–10K / Gen / three-phase units, now for end users too.
+  - *Charge Power Rate (%)* on 12K / 8–10K / Gen units.
+  - *Discharge Resume SOC / Voltage* on 12K / 8–10K / Gen / three-phase and off-grid units (was Gen3 only).
+  - *Generator cool-down time* and the two *Gen Time* windows on off-grid and 12K units (was Gen3 only).
+  - *Smart Load On / Off Voltage* next to the SOC pair, and the smart-load SOC pair on off-grid units.
+  - *Equalization interval / duration* on Gen3.
+  - *AC Couple End SOC / Voltage* on the US off-grid units.
+  - *Smart Load Grid Always On* (keeps the smart-load output powered while the grid is up) on 12K / 8–10K / Gen / three-phase and off-grid units. *Smart Load Enable* and *Start PV Power (Smart Load)* are now on three-phase units too.
+  - *Export PV Only* (export only ever comes from solar, never from the battery) on 12K / 8–10K / Gen / three-phase units.
+  - *Go To Off-Grid* on three-phase units.
+  - *CT Direction Reversed* (for a grid CT clamp fitted the wrong way round) on every model except the EU off-grid SNA.
+  - *PV Arc Protection* on 12K / 8–10K / Gen 1 / Gen3 and the US off-grid units; *RSD Disable* now also on 1-phase hybrids and the US off-grid units.
+  - These were checked against the inverter maker's app and EG4's newer app, which carries a full settings list per model.
+- **Not added after all:** *Wind Turbine Mode*, the *SOC calibration curve*, *Export Lock Power*, and on most models *Gen Charge By*. The inverter maker's app and web portal do not offer them on those models.
+
 #### Settings per inverter model (from the Monitor My Solar catalogue)
-- **Each inverter model now gets exactly the settings it has.** The integration used to pick settings by the first letter of the firmware code (six broad groups). It now follows the per-model list the Monitor My Solar dashboard uses, which mirrors the inverter maker's own app: for example an off-grid unit no longer shows AC-couple thresholds, EPS or peak shaving it does not have, and a legacy 1-phase hybrid no longer shows the DC current limits it does not use (it has the percent commands instead). Firmware codes the list does not know keep the old group rules. Grid-code / grid-protection parameters and machine identity settings are never offered. Entities that disappear for your model show as *no longer provided*; remove them from the entity list.
+- **Each inverter model now gets exactly the settings it has.** The integration used to pick settings by the first letter of the firmware code (six broad groups). It now follows the per-model list the Monitor My Solar dashboard uses, which mirrors the inverter maker's own app: for example an off-grid unit no longer shows AC-couple thresholds, EPS or peak shaving it does not have. Firmware codes the list does not know keep the old group rules. Grid-code / grid-protection parameters and machine identity settings are never offered. Entities that disappear for your model show as *no longer provided*; remove them from the entity list.
 - **New settings** where a model has them: AC Charge End SOC, EPS Voltage and EPS Frequency (option lists per model), PV Input Mode on every model (per-model option lists; was Gen3 only), Charge Power Rate (%) on 1-phase hybrids and AC-coupled units, Grid Peak Shaving power / SOC / voltage and the two peak-shaving windows, Gen Charge By, generator time windows and cool-down (Gen3), battery-low SOC / voltage thresholds and their recovery values, battery-to-grid transfer thresholds, equalization interval / duration, lead-acid capacity, the SOC calibration curve, export lock power, wind-turbine (DC3) mode, buzzer, on-grid working mode, PV CT sample ratio and Parallel Data Sync.
 - Three of the new entities are **disabled by default** (enable them in the entity settings after a test write): *SOC Calibration Voltage 1 / 2* and *Generator Cool-Down Time*. The dongle firmware has paper-checked their write scaling but never written them from a dongle. Equalization Voltage and PV Start-Up Voltage are deliberately not offered yet: dongle firmware up to 4.6.0 writes them in a different scale than Home Assistant sends. Dongle firmware 4.6.1 fixes that; a later release offers both, gated on that build.
 - Three-phase units get the kW AC-charge / force-discharge / export power settings; AC-coupled units get the percent versions. *Export Power (%)* on legacy units is now 0–100 % (was labelled % but ranged 0–200 W).
@@ -11,10 +39,10 @@
 #### What changes for your inverter (settings entities only; sensors are untouched)
 Compared with 4.0.8.3. Removed entities show as *no longer provided* in Home Assistant and can be deleted from the entity list; nothing is written to the inverter by this update. Users on the production release (4.0.7.2) are not affected until the next production release.
 - **1-phase hybrids (A*** e.g. AAAA / AAAB)**: 121 → 131 settings.
-  - Removed (5): *Charge Current DC(A)*, *Discharge Current DC(A) Lead Acid*, *Stop Dischage (Voltage)*, *On Grid Battery Voltage Cut off*, *Take Load Together*.
+  - Removed (5): *Lead acid Charge Rate (A)*, *Lead Acid Discharge Rate (A)* (these never had a value: the dongle reports the same limits as *Charge Current DC(A)* / *Discharge Current DC(A) Lead Acid*, which stay), *Stop Dischage (Voltage)*, *On Grid Battery Voltage Cut off*, *Take Load Together*.
   - Added (15): *Battery Low Recovery SOC (%)*, *Battery Low Recovery Voltage (V)*, *Battery to Grid Transfer SOC (%)*, *Battery to Grid Transfer Voltage (V)*, *System Charge SOC Limit %*, *System Charge Volt limit (v)*, *Charge Power Rate (%)*, *EPS Frequency*, *Lead-Acid Capacity (Ah)*, *PV Input Mode*, *SOC Calibration Voltage 1 (V)*, *SOC Calibration Voltage 2 (V)*, *Battery Inner Resistance (mOhm)*, *SOC Calibration SOC 1 (%)*, *SOC Calibration SOC 2 (%)*.
 - **AC-coupled units (B***)**: 111 → 132 settings.
-  - Removed (8): *AC Charge Start SOC*, *Charge Current DC(A)*, *Discharge Current DC(A) Lead Acid*, *Stop Dischage (Voltage)*, *On Grid Battery Voltage Cut off*, *Battery Discharge Start Point (W)*, *Take Load Together*, *PV Grid Off*.
+  - Removed (8): *AC Charge Start SOC*, *Lead acid Charge Rate (A)*, *Lead Acid Discharge Rate (A)* (never had a value; *Charge Current DC(A)* / *Discharge Current DC(A) Lead Acid* stay), *Stop Dischage (Voltage)*, *On Grid Battery Voltage Cut off*, *Battery Discharge Start Point (W)*, *Take Load Together*, *PV Grid Off*.
   - Added (29): *AC Charge Rate*, *Battery Low Recovery SOC (%)*, *Battery Low Recovery Voltage (V)*, *Battery to Grid Transfer SOC (%)*, *Battery to Grid Transfer Voltage (V)*, *System Charge SOC Limit %*, *System Charge Volt limit (v)*, *Charge Power Rate (%)*, *Charge Priority End*, *Charge Priority End1*, *Charge Priority End2*, *Charge First Rate*, *Charge First Stop SOC*, *Charge Priority Start*, *Charge Priority Start1*, *Charge Priority Start2*, *EPS Frequency*, *EPS Voltage*, *Equalization Interval (days)*, *Force Discharge Power Rate*, *Lead-Acid Capacity (Ah)*, *Export Power*, *PV CT Sample Ratio*, *PV Input Mode*, *SOC Calibration Voltage 1 (V)*, *SOC Calibration Voltage 2 (V)*, *Battery Inner Resistance (mOhm)*, *SOC Calibration SOC 1 (%)*, *SOC Calibration SOC 2 (%)*.
 - **12K / 8–10K hybrids (E***, F***, AC**)**: 149 → 170 settings.
   - Removed (6): *Lead acid Charge Rate (A)*, *System Discharge Power Rate*, *Lead Acid Discharge Rate (A)*, *Eco Mode*, *Green Mode*, *Battery Shared*.

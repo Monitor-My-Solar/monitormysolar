@@ -80,6 +80,12 @@ PLATFORMS = [
 FIRMWARE_GROUPS = ("midbox", "GEN", "legacy", "ac_coupled", "threephase", "offgrid")
 
 
+def is_offgrid_model(code: str) -> bool:
+    """True for the off-grid inverters (C codes). GEN3 (CI) is a C code but a hybrid."""
+    c = (code or "").strip().upper()
+    return c.startswith("C") and not c.startswith("CI")
+
+
 def firmware_group(code: str) -> str:
     """Classify a firmware code into its group (case-insensitive).
 
@@ -748,7 +754,9 @@ ENTITIES = {
                     {"name": "Battery Shared", "type": "switch", "unique_id": "ubBatShared", "source": "holdbank3", "device_group": "Controls"}, #"allowed_groups": [],
                     {"name": "Charge Last", "type": "switch", "unique_id": "ubChgLastEn", "source": "holdbank3", "device_group": "Controls"}, #"allowed_groups": [],
                     {"name": "Take Load Together", "type": "switch", "unique_id": "TakeLoadTogether", "source": "holdbank3", "device_group": "Controls"},
-                    {"name": "Green Mode", "type": "switch", "unique_id": "GreenModeEn", "source": "holdbank3", "device_group": "controls", "allowed_groups": ["GEN", "offgrid"] },
+                    # Same switch, two jobs: off-grid models cut the backup output at very low load
+                    # ("Green Mode"); the hybrids use it as zero-export "Go To Off-Grid".
+                    {"name": "Green Mode", "name_on_hybrid": "Go To Off-Grid", "type": "switch", "unique_id": "GreenModeEn", "source": "holdbank3", "device_group": "controls", "allowed_groups": ["GEN", "offgrid"] },
                     {"name": "Eco Mode", "type": "switch", "unique_id": "EcoModeEn", "source": "holdbank3", "device_group": "controls", "allowed_groups": ["GEN", "offgrid"] }
                 ],
                 "holdbank4": [
@@ -758,6 +766,10 @@ ENTITIES = {
                     {"name": "Ac Couple Enable", "type": "switch", "unique_id": "ubACcoupling", "device_group": "controls", "allowed_groups": ["GEN", "offgrid"] },
                     {"name": "Smart Load Enable", "type": "switch", "unique_id": "ubSmartLoadEn", "device_group": "controls", "allowed_groups": ["GEN", "offgrid"] },
                     {"name": "RSD Disable", "type": "switch", "unique_id": "ubRSDDisable", "device_group": "controls", "allowed_groups": ["GEN"] },
+                    {"name": "Smart Load Grid Always On", "type": "switch", "unique_id": "OnGridAlwaysOn", "device_group": "controls", "allowed_groups": ["GEN", "offgrid"] },
+                    {"name": "Export PV Only", "type": "switch", "unique_id": "PVSellFirst", "device_group": "controls", "allowed_groups": ["GEN"] },
+                    {"name": "CT Direction Reversed", "type": "switch", "unique_id": "ACCTDirection", "device_group": "controls", "allowed_groups": ["GEN"] },
+                    {"name": "PV Arc Protection", "type": "switch", "unique_id": "ubPVArcEn", "device_group": "controls", "allowed_groups": ["GEN"] },
                     {"name": "Grid Peak Shaving Enable", "type": "switch", "unique_id": "ubGridPeakShaving", "device_group": "controls", "allowed_groups": ["GEN", "offgrid"] },
                     {"name": "Gen Peak Shaving Enable", "type": "switch", "unique_id": "ubGenPeakShaving", "device_group": "controls", "allowed_groups": ["GEN", "offgrid"] },
                 ],

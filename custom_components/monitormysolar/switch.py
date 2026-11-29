@@ -101,7 +101,7 @@ class InverterSwitch(MonitorMySolarEntity, SwitchEntity):
         _LOGGER.debug(f"Initializing switch with info: {entity_info} for dongle {dongle_id}")
         self.coordinator = entry.runtime_data
         self.entity_info = entity_info
-        self._name = entity_info["name"]
+        self._name = self.coordinator.entity_name_for_dongle(dongle_id, entity_info)
         self._unique_id = f"{entry.entry_id}_{dongle_id}_{entity_info['unique_id']}".lower()
         self._state = None
         self._dongle_id = dongle_id

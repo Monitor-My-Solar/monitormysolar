@@ -1,9 +1,12 @@
 """Per-model settings gating (settings_matrix.py) and the published-key alias.
 
-The matrix is generated from the Monitor My Solar settings catalogue: for a firmware
-code it knows, a catalogue setting is offered exactly when that model has it. Names
-with several definitions keep picking their variant by group/code tags; names the
-matrix does not know (dongle features, HA-only helpers) keep the group rules.
+The matrix is generated from the Monitor My Solar settings catalogue and only ADDS:
+for a firmware code it knows, a catalogue setting the model has is offered. A setting
+the matrix does not list for that model is still created when the model had it in
+4.0.8.3 (settings_removed.PRE_MATRIX_SETTINGS), unless settings_removed.REMOVED_SETTINGS
+takes it away with a reason. Names with several definitions keep picking their variant
+by group/code tags; names the matrix does not know (dongle features, HA-only helpers)
+keep the group rules.
 """
 import json
 from unittest.mock import MagicMock
@@ -78,14 +81,84 @@ def test_known_code_offers_catalogue_setting_regardless_of_old_tag(coordinator):
 
 
 def test_known_code_hides_settings_the_model_does_not_have(coordinator):
-    """A legacy 1-phase hybrid uses the percent commands, not the current limits, and
-    has no smart-load SOC thresholds."""
+    """A legacy 1-phase hybrid has no smart-load SOC thresholds and never had them. Its
+    charge / discharge current limits are offered: the dongle publishes them as
+    ChargeCurr / DischgCurr on every Lux family."""
     _set_fw(coordinator, "AAAA")
     defs = {e["unique_id"]: e for _, e in _lux_defs()}
-    assert coordinator.entity_allowed_for_dongle("d", defs["ChargeCurr"]) is False
-    assert coordinator.entity_allowed_for_dongle("d", defs["DischgCurr"]) is False
+    assert coordinator.entity_allowed_for_dongle("d", defs["ChargeCurr"]) is True
+    assert coordinator.entity_allowed_for_dongle("d", defs["DischgCurr"]) is True
     assert coordinator.entity_allowed_for_dongle("d", defs["SmartLoadOnSOC"]) is False
+    assert coordinator.entity_allowed_for_dongle("d", defs["DeltaSOC"]) is False
     assert coordinator.entity_allowed_for_dongle("d", defs["ChargePowerPercentCMD"]) is True
+
+
+def test_matrix_only_adds_settings_a_model_had_before(coordinator):
+    """Nothing a model had in 4.0.8.3 disappears because the matrix leaves it out."""
+    from custom_components.monitormysolar.settings_removed import PRE_MATRIX_SETTINGS
+
+    defs = {}
+    for _, e in _lux_defs():
+        defs.setdefault(e["unique_id"], e)
+    _set_fw(coordinator, "ciaa")
+    for uid in ("SWSeamlessly", "ACFirstStart", "ubMicroGridEn"):
+        assert uid in PRE_MATRIX_SETTINGS["ciaa"], uid
+        assert uid not in SETTINGS_BY_FIRMWARE_CODE["ciaa"], uid
+        assert coordinator.entity_allowed_for_dongle("d", defs[uid]) is True, uid
+    # A name that joined the matrix later but not for this model still stays.
+    _set_fw(coordinator, "acab")
+    assert "ubRSDDisable" not in SETTINGS_BY_FIRMWARE_CODE["acab"]
+    assert coordinator.entity_allowed_for_dongle("d", defs["ubRSDDisable"]) is True
+    _set_fw(coordinator, "AAAB")
+    assert "TakeLoadTogether" in PRE_MATRIX_SETTINGS["aaab"]
+    assert coordinator.entity_allowed_for_dongle("d", defs["TakeLoadTogether"]) is True
+
+
+def test_removed_settings_table_takes_a_setting_away(coordinator, monkeypatch):
+    from custom_components.monitormysolar import settings_removed
+
+    _set_fw(coordinator, "ciaa")
+    defs = {e["unique_id"]: e for _, e in _lux_defs()}
+    assert coordinator.entity_allowed_for_dongle("d", defs["SWSeamlessly"]) is True
+    monkeypatch.setitem(settings_removed.REMOVED_SETTINGS, "ciaa", {"SWSeamlessly": "test"})
+    assert coordinator.entity_allowed_for_dongle("d", defs["SWSeamlessly"]) is False
+
+
+def test_eco_mode_stays_on_off_grid_models_only(coordinator):
+    """Battery ECO is off-grid only: hybrids that showed it in 4.0.8.3 lose it."""
+    defs = {e["unique_id"]: e for _, e in _lux_defs()}
+    for code in ("faab", "eaab", "haaa", "ciaa", "acab"):
+        _set_fw(coordinator, code)
+        assert coordinator.entity_allowed_for_dongle("d", defs["EcoModeEn"]) is False, code
+    for code in ("cbaa", "ccaa", "ceaa"):
+        _set_fw(coordinator, code)
+        assert coordinator.entity_allowed_for_dongle("d", defs["EcoModeEn"]) is True, code
+
+
+def test_green_mode_is_named_for_what_it_does_on_the_model(coordinator):
+    """Same switch: Green Mode on the off-grid models, Go To Off-Grid on the hybrids
+    (GEN3 included). Unknown firmware keeps the plain name."""
+    defs = {e["unique_id"]: e for _, e in _lux_defs()}
+    green = defs["GreenModeEn"]
+    for code, name in (("cbaa", "Green Mode"), ("ceaa", "Green Mode"), ("faab", "Go To Off-Grid"),
+                       ("ciaa", "Go To Off-Grid"), ("HAAA", "Go To Off-Grid"), ("", "Green Mode")):
+        _set_fw(coordinator, code)
+        assert coordinator.entity_name_for_dongle("d", green) == name, code
+    _set_fw(coordinator, "faab")
+    assert coordinator.entity_allowed_for_dongle("d", green) is True
+    _set_fw(coordinator, "AAAA")
+    assert coordinator.entity_allowed_for_dongle("d", green) is False
+
+
+def test_smart_load_and_grid_switches_follow_the_matrix(coordinator):
+    defs = {e["unique_id"]: e for _, e in _lux_defs()}
+    _set_fw(coordinator, "faab")
+    for uid in ("ubSmartLoadEn", "OnGridAlwaysOn", "StartPVpower", "PVSellFirst", "ACCTDirection", "ubPVArcEn"):
+        assert coordinator.entity_allowed_for_dongle("d", defs[uid]) is True, uid
+    _set_fw(coordinator, "aaaa")
+    for uid in ("OnGridAlwaysOn", "PVSellFirst", "ubPVArcEn"):
+        assert coordinator.entity_allowed_for_dongle("d", defs[uid]) is False, uid
+    assert coordinator.entity_allowed_for_dongle("d", defs["ACCTDirection"]) is True
 
 
 def test_variant_names_still_pick_their_model_variant(coordinator):
@@ -116,8 +189,9 @@ def test_names_outside_the_matrix_keep_group_rules(coordinator):
     _set_fw(coordinator, "ceaa")
     assert "HoldEnable" not in MATRIX_SETTING_NAMES
     assert coordinator.entity_allowed_for_dongle("d", {"unique_id": "HoldEnable"}) is True
+    assert "NotACatalogueSetting" not in MATRIX_SETTING_NAMES
     assert coordinator.entity_allowed_for_dongle(
-        "d", {"unique_id": "ubRSDDisable", "allowed_groups": ["GEN"]}) is False
+        "d", {"unique_id": "NotACatalogueSetting", "allowed_groups": ["GEN"]}) is False
 
 
 def test_every_matrix_name_has_a_definition_for_every_model_that_offers_it(coordinator):

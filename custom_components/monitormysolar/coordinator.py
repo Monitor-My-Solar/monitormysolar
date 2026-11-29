@@ -27,6 +27,7 @@ from .const import (
     PAYLOAD_KEY_ALIASES,
 )
 from .settings_matrix import MATRIX_SETTING_NAMES, settings_for_code
+from .settings_removed import had_before_matrix, removed_for_code
 
 # "Charge Based on:" options that make the AC-charge voltage / SOC entities
 # apply. One list each, used by both the availability check and the reason
@@ -595,6 +596,17 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         st["ends_at"] = st["started_at"] + timedelta(minutes=minutes)
         self.async_set_updated_data(self.entities)
 
+    def entity_name_for_dongle(self, dongle_id: str, entity_def: dict) -> str:
+        """Display name for this unit: `name_on_hybrid` when the setting does a different
+        job on hybrids than on the off-grid models. Unknown codes keep the plain name."""
+        from .const import is_offgrid_model
+        name = entity_def["name"]
+        alt = entity_def.get("name_on_hybrid")
+        code = (self.get_firmware_code(dongle_id) or "").strip()
+        if alt and code and self.inverter_brand.lower() == "lux" and not is_offgrid_model(code):
+            return alt
+        return name
+
     def entity_allowed_for_dongle(self, dongle_id: str, entity_def: dict) -> bool:
         """Whether an entity definition should be created for this dongle.
 
@@ -621,23 +633,27 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
             return False
         code = (self.get_firmware_code(dongle_id) or "").strip().lower()
 
-        # Per-model settings matrix (settings_matrix.py, generated from the MMS catalogue):
-        # for a firmware code it knows, a catalogue setting is offered exactly when that
-        # model has it. A name with several definitions (ACChargeType, PVInputModel, ...)
-        # still picks its per-model variant through the group/code tags below; a name with
-        # one definition ignores its tags for known codes - they only gate unknown codes.
+        # Per-model settings matrix (settings_matrix.py, generated from the MMS catalogue).
+        # It only ADDS: a setting the model has is offered even where the group tags below
+        # would not offer it. A setting the matrix does not list for the model keeps the
+        # group/code tags (what 4.0.8.3 and earlier created), unless settings_removed.py
+        # takes it away for that code with a reason. A name with several definitions
+        # (ACChargeType, PVInputModel, ...) still picks its per-model variant through the tags.
         uid = entity_def.get("unique_id")
-        if (
-            uid in MATRIX_SETTING_NAMES
-            and self.inverter_brand.lower() == "lux"
+        is_lux_inverter = (
+            self.inverter_brand.lower() == "lux"
             and self.get_firmware_group(dongle_id) != "midbox"  # GridBoss keeps its own entity set
-        ):
+        )
+        if is_lux_inverter and uid in removed_for_code(code):
+            return False  # genuinely does not apply to this model (settings_removed.py)
+        if uid in MATRIX_SETTING_NAMES and is_lux_inverter:
             offered = settings_for_code(code)
             if offered is not None:
-                if uid not in offered:
+                if uid in offered:
+                    if self._lux_variant_counts().get(uid, 0) <= 1:
+                        return True
+                elif not had_before_matrix(code, uid):
                     return False
-                if self._lux_variant_counts().get(uid, 0) <= 1:
-                    return True
 
         excluded = entity_def.get("excluded_firmware_codes")
         if excluded and code in {c.strip().lower() for c in excluded}:
