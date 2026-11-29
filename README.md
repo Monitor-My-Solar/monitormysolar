@@ -1,6 +1,6 @@
 # Monitor My Solar - Home Assistant Integration
 
-[![Version](https://img.shields.io/badge/version-4.0.0-blue.svg)](https://github.com/Monitor-My-Solar/monitormysolar)
+[![Release](https://img.shields.io/github/v/release/Monitor-My-Solar/monitormysolar?include_prereleases&label=release)](https://github.com/Monitor-My-Solar/monitormysolar/releases)
 [![Tests](https://github.com/Monitor-My-Solar/monitormysolar/actions/workflows/tests.yaml/badge.svg?branch=main)](https://github.com/Monitor-My-Solar/monitormysolar/actions/workflows/tests.yaml)
 [![HACS](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/integration)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -16,7 +16,6 @@ A powerful Home Assistant integration for solar inverter monitoring and control 
 - The dongle's IP address is **no longer needed** for anything in v4.0.0.
 
 See the [CHANGELOG](custom_components/monitormysolar/CHANGELOG.md) for the full v4.0.0 notes.
-
 
 ## 🌟 Features
 
@@ -63,11 +62,12 @@ See the [CHANGELOG](custom_components/monitormysolar/CHANGELOG.md) for the full 
 4. Click **Download**
 5. Restart Home Assistant
 
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/hacs.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/hacs.png?raw=true" alt="HACS Search Results" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
+<details>
+<summary>📷 Screenshot: HACS Search Results</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/hacs.png" alt="HACS Search Results" width="420">
+
+</details>
 
 ### Step 2: Configure Your Dongle
 
@@ -79,11 +79,12 @@ See the [CHANGELOG](custom_components/monitormysolar/CHANGELOG.md) for the full 
    - Password: Your MQTT password
 4. Click **Save** and wait for "Connected" status
 
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/donglemqtt.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/donglemqtt.png?raw=true" alt="Dongle MQTT Setup" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
+<details>
+<summary>📷 Screenshot: Dongle MQTT Setup</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/donglemqtt.png" alt="Dongle MQTT Setup" width="420">
+
+</details>
 
 ### Step 3: Add Integration
 
@@ -92,11 +93,12 @@ See the [CHANGELOG](custom_components/monitormysolar/CHANGELOG.md) for the full 
 3. Search for **"Monitor My Solar"**
 4. Complete the 3-step setup:
 
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/integration.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/integration.png?raw=true" alt="Integration Setup" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
+<details>
+<summary>📷 Screenshot: Add integration</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/integration.png" alt="Add integration" width="420">
+
+</details>
 
 #### Step 1: Basic Configuration
 | Field | Description | Example |
@@ -130,16 +132,18 @@ Configure your dongle(s) based on setup type:
 - GridBoss dongle ID (required)
 - Up to 3 slave dongle IDs (optional)
 
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/page1.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/page1.png?raw=true" alt="Integration Setup" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/setup_type.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/setup_type.png?raw=true" alt="Integration Setup" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
+<details>
+<summary>📷 Screenshot: Setup type</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/page1.png" alt="Setup type" width="420">
+
+</details>
+<details>
+<summary>📷 Screenshot: Setup options</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/setup_type.png" alt="Setup options" width="420">
+
+</details>
 
 ## 🆕 GridBoss Configuration
 
@@ -165,8 +169,6 @@ GridBoss units are detected from their firmware, so there is no manual "GridBoss
 Connected" toggle to set. Choose the Single GridBoss or Dual GridBoss setup type
 when adding the integration, and enter the GridBoss dongle ID(s).
 
-
-
 ### GridBoss Features
 
 - **Easy House Backup**: Easily backup your house loads
@@ -176,14 +178,6 @@ when adding the integration, and enter the GridBoss dongle ID(s).
 - **Split-Phase Monitoring**: Individual L1, L2 tracking (USA standard)
 - **Advanced Scheduling**: Time-based automation with multiple schedules
 - **Port Exclusivity**: Each port can be SmartLoad OR AC Coupling (not both)
-
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/gridboss-overview.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/gridboss-overview.png?raw=true" alt="GridBoss Overview" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
-
-
 
 ## 🗓️ Working Mode Card
 
@@ -217,11 +211,12 @@ Access via **Configure** button on the integration:
 - Bring back entities that were deleted or disabled, without deleting and re-adding
   the whole integration.
 
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/images/configflow.png" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/images/configflow.png" alt="Integration Setup" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
+<details>
+<summary>📷 Screenshot: Options menu</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/configflow.png" alt="Options menu" width="420">
+
+</details>
 
 ### 2. Update Settings
 - Use input box for numbers (instead of sliders)
@@ -229,22 +224,24 @@ Access via **Configure** button on the integration:
 - Add the dongle ID to entity names (single-dongle installs)
 - Show beta firmware updates (adds a **Firmware Beta** update entity)
 
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/updateSettings.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/updateSettings.png?raw=true" alt="Update Settings" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
+<details>
+<summary>📷 Screenshot: Update Settings</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/updateSettings.png" alt="Update Settings" width="420">
+
+</details>
 
 ### 3. Check Status
 - View connection status
 - Check firmware versions
 - Monitor entity counts
 
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/healthcheck.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/healthcheck.png?raw=true" alt="Integration Helth check" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
+<details>
+<summary>📷 Screenshot: Health check</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/healthcheck.png" alt="Health check" width="420">
+
+</details>
 
 ## 🔄 Firmware Updates
 
@@ -256,11 +253,12 @@ Firmware updates run **over MQTT** (firmware 4.3.0+ required), no dongle IP need
 4. Monitor real-time progress; the dongle reboots during the update
 5. Optional: turn on **Show beta firmware updates** to get a second **Firmware Beta** entity that follows the beta track (it is registered disabled otherwise; enable it from the entity settings if you want it without the option)
 
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/firmware.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/firmware.png?raw=true" alt="Integration Setup" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
+<details>
+<summary>📷 Screenshot: Firmware updates</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/firmware.png" alt="Firmware updates" width="420">
+
+</details>
 
 ## 🕒 Inverter Clock (dongle firmware 4.5.1+)
 
@@ -284,11 +282,12 @@ switch.combined_sync_settings  # Enable/disable sync
 sensor.combined_sync_status    # Monitor sync status
 ```
 
-<p align="center">
-  <a href="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/multipledongles.png?raw=true" target="_blank">
-    <img src="https://github.com/Monitor-My-Solar/monitormysolar/blob/main/images/multipledongles.png?raw=true" alt="Integration Setup" width="600" style="cursor:pointer; border: 1px solid #ddd; border-radius: 4px; padding: 5px;" title="Click to view full size" />
-  </a>
-</p>
+<details>
+<summary>📷 Screenshot: Multiple dongles</summary>
+
+<img src="https://raw.githubusercontent.com/Monitor-My-Solar/monitormysolar/main/images/multipledongles.png" alt="Multiple dongles" width="420">
+
+</details>
 
 ## 🛠️ Troubleshooting
 
@@ -304,7 +303,6 @@ sensor.combined_sync_status    # Monitor sync status
 | Port settings unavailable | Set port mode first, then configure settings |
 | Duplicate `_2` entities after upgrade | Cleaned up automatically on first start; see `monitormysolar_migration.log` in your config folder |
 | An entity is stuck "unavailable" | Your unit may not report it (varies by family); remove it, or use Options → Restore Deleted Entities |
-
 
 ### Debug Tools
 
@@ -332,7 +330,6 @@ sensor.combined_sync_status    # Monitor sync status
 | Select | 10+ | Operating modes |
 | Binary Sensors | 5+ | Status indicators |
 | Update | 1 per dongle | Firmware updates |
-
 
 ## 🔗 Resources
 
