@@ -3,6 +3,7 @@ import asyncio
 from homeassistant.components import mqtt
 from homeassistant.helpers import service
 from .const import LOGGER, PLATFORMS
+from .frontend_card import async_register_card
 from .coordinator import MonitorMySolar, MonitorMySolarEntry
 from .migration import (
     async_migrate_entity_ids,
@@ -19,6 +20,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: MonitorMySolarEntry):
     
     LOGGER.info(f"Setting up Monitor My Solar for {inverter_brand} with {len(dongle_ids)} dongles")
     audit(hass, f"########## SETUP START v4.0.0 | brand={inverter_brand} | dongles={dongle_ids} ##########")
+
+    # The Working Mode dashboard card ships with the integration.
+    await async_register_card(hass)
 
     # Step 1: Initialize the coordinator with minimal setup
     coordinator = MonitorMySolar(hass, entry)

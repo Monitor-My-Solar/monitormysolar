@@ -6,7 +6,11 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "mqtt"
+    "mqtt",
+    "http"
+  ],
+  "after_dependencies": [
+    "frontend"
   ],
   "documentation": "https://github.com/Monitor-My-Solar/monitormysolar",
   "integration_type": "device",
@@ -14,5 +18,5 @@
   "issue_tracker": "https://github.com/Monitor-My-Solar/monitormysolar",
   "loggers": [],
   "requirements": [],
-  "version": "4.0.8"
+  "version": "4.0.8.1"
 }

@@ -185,6 +185,25 @@ when adding the integration, and enter the GridBoss dongle ID(s).
 
 
 
+## 🗓️ Working Mode Card
+
+The integration ships a dashboard card that shows and edits your inverter's working mode, the same view as the
+Monitor My Solar web dashboard. It loads automatically; add it from the card picker (**Monitor My Solar Working
+Mode**) or in YAML:
+
+```yaml
+type: custom:mms-working-mode-card
+# entity_prefix: my_dongle   # only needed when you have more than one dongle
+# title: Working mode
+# editable: true             # false = view only
+```
+
+- The day's 48 half-hour schedule slots, each mode's on/off switch and its time windows, updated live.
+- Only the modes your inverter supports. A mode that is set but switched off is drawn faded and striped.
+- Pick a mode, paint it across slots and press **Save**. Toggle a mode or change a window time directly.
+- Shows a note when a Monitor My Solar battery plan is managing the battery, and when the dongle's Hold mode is
+  running (needs dongle firmware that reports it).
+
 ## 🔧 Configuration Options
 
 Access via **Configure** button on the integration:

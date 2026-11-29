@@ -1,6 +1,14 @@
 # Changelog
 ## Unreleased
 
+#### Working Mode card (new)
+- **A dashboard card that shows and edits the inverter's working mode**, the same view as the Monitor My Solar web dashboard. Add it from the card picker (*Monitor My Solar Working Mode*) or with `type: custom:mms-working-mode-card`. It loads automatically with the integration; there is no separate resource to install.
+- Shows the day's 48 half-hour schedule slots, each mode's on/off switch and its time windows, with a now marker. It updates live. A mode that is set but switched off is drawn faded and striped.
+- Only shows the modes your inverter has: it uses the entities the integration creates for your model, so there is no peak shaving where the inverter has none.
+- Editable: pick a mode and paint it across slots, then save. You can also switch modes on and off, and change window times.
+- When the dongle reports that a Monitor My Solar battery plan is managing the battery, the card says so (you can still change settings). It shows when the dongle's Hold mode is running. Both need a dongle firmware that publishes them; the new *Control Mode*, *Hold State* and *Hold Ends* diagnostic sensors appear once it does.
+- Options: `entity_prefix` (needed only with more than one dongle), `title`, `editable: false` for a view-only card.
+
 #### Live settings (dongle firmware 4.6.0+)
 - **A setting changed anywhere now lands in Home Assistant with the exact value the dongle holds.** From firmware 4.6.0 the dongle's `setting/updated` event carries `oldValue` and `newValue`, typed the same way as the regular settings update. The integration now uses `newValue` when it is there, so a change made in MMS, the Lux app, the dongle page or by a plan updates the entity at once and in the right format (times as `HH:MM`, numbers as numbers). Older firmware keeps working as before.
 - **One write that changes many settings arrives as one message.** Repainting the working-mode schedule, or any multi-register write, now comes as a single `Multiple` event listing every changed setting; each one is applied and the entities refresh once.
@@ -8,7 +16,7 @@
 
 #### Three-phase (G*** firmware) fixes
 - **Hourly / Daily Consumption sensors were never created on three-phase (and AC-coupled) units.** They were gated to the GEN, legacy and off-grid groups only, so a `GAAB` unit had no consumption sensors at all. Now created for `threephase` and `ac_coupled` too (the dongle emits them for every Lux unit, integrated from the three-phase-aware `Pload`).
-- **New per-phase power sensors** on three-phase units: `pinv_s`/`pinv_t`, `prec_s`/`prec_t`, `ptogrid_s`/`ptogrid_t`, `ptouser_s`/`ptouser_t` (registers 180–187, present on all firmware).
+- **New per-phase power sensors** on three-phase units: `pinv_s`/`pinv_t`, `prec_s`/`prec_t`, `ptogrid_s`/`ptogrid_t`, `ptouser_s`/`ptouser_t` (present on all firmware).
 - **New whole-system totals** on three-phase units: `pinv_3ph`, `prec_3ph`, `ptouser_3ph`, `ptogrid_3ph` (R+S+T). These need **dongle firmware 4.4.0+**; on older firmware the entities exist but stay unavailable.
 - **Documented:** on three-phase inverters the ordinary `pinv`, `prec`, `ptogrid` and `ptouser` are the **R phase only** — a dashboard built on `ptouser` shows about a third of real grid import on such a unit. Use the `_3ph` totals. The base entities are deliberately unchanged so existing history keeps its meaning. See the wiki: *Supported Entities* and *Conditional Entity System → Three-Phase Units*.
 

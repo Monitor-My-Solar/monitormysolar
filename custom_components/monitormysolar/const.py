@@ -396,6 +396,11 @@ STATUS_DIAGNOSTIC_SENSORS = [
     {"name": "Crash Count", "type": "sensor", "unique_id": "crash_count", "status_field": "crash.count", "state_class": SensorStateClass.TOTAL_INCREASING, "sensor_class": "status_field", "device_group": "Diagnostics"},
     {"name": "Inverter Server Reconnects", "type": "sensor", "unique_id": "lux_server_reconnects", "status_field": "lux_server.reconnects", "state_class": SensorStateClass.TOTAL_INCREASING, "sensor_class": "status_field", "device_group": "Diagnostics"},
     {"name": "Inverter Server Failed", "type": "sensor", "unique_id": "lux_server_failed", "status_field": "lux_server.failed", "state_class": SensorStateClass.TOTAL_INCREASING, "sensor_class": "status_field", "device_group": "Diagnostics"},
+    # --- Who controls the battery / Hold (dongle firmware with status.control / status.hold) ---
+    # Only appear once the dongle publishes the field (require_field). The working mode card reads them.
+    {"name": "Control Mode", "type": "sensor", "unique_id": "control_mode", "status_field": "control.managed_by", "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True},
+    {"name": "Hold State", "type": "sensor", "unique_id": "hold_state", "status_field": "hold.state", "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True},
+    {"name": "Hold Ends", "type": "sensor", "unique_id": "hold_ends", "status_field": "hold.ends", "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True},
     {"name": "SD Write Failures", "type": "sensor", "unique_id": "sd_write_failures", "status_field": "sd.write_failures", "state_class": SensorStateClass.TOTAL_INCREASING, "sensor_class": "status_field", "device_group": "Diagnostics", "require_field": True, "entity_registry_enabled_default": False},
 ]
 
