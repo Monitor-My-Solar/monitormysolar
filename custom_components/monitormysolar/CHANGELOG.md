@@ -44,14 +44,14 @@ Compared with 4.0.8.3. Removed entities show as *no longer provided* in Home Ass
 - **These are dongle settings, not inverter settings.** They exist in Home Assistant and Monitor My Solar only, not in the Lux app or the Lux cloud. They sit in their own *Hold (dongle)* group.
 - The entities are available only while the dongle reports that it supports Hold (`hold.supported` in its status). There is no firmware-version rule, because Hold is a build option. Otherwise they stay unavailable.
 - The Working Mode card shows Hold windows on the day bar, plus a note while a hold is running.
-- Two optional diagnostic sensors (disabled by default): *Hold Lever* (which setting Hold uses on this unit) and *Hold RAM Support* (whether the inverter accepted the dongle's check of its non-flash discharge command) and *Hold RAM Detail* (why: ok, in_use, exception, out_of_range, no_reply, not_tried).
+- Three optional diagnostic sensors (disabled by default): *Hold Lever* (which setting Hold uses on this unit), *Hold RAM Support* (whether the inverter accepted the dongle's check of its non-flash discharge command) and *Hold RAM Detail* (why: ok, in_use, exception, out_of_range, no_reply, not_tried).
 
 #### Working Mode card (new)
 - **A dashboard card that shows and edits the inverter's working mode**, the same view as the Monitor My Solar web dashboard. Add it from the card picker (*Monitor My Solar Working Mode*) or with `type: custom:mms-working-mode-card`. It loads automatically with the integration; there is no separate resource to install.
 - **One bar for the whole day** shows what the inverter does at every minute: the 48 half-hour schedule slots and every mode's time windows together, the same picture as the MMS web timeline. Where two modes overlap, the bar splits to show both. A mode that is set but switched off is drawn faded and striped. Hover a section to see which mode it is and where it comes from (schedule slot or window). There is a marker for now, and it updates live.
 - Only shows the modes your inverter has: it uses the entities the integration creates for your model, so there is no peak shaving where the inverter has none.
 - Editable: pick a mode and paint it across slots, then save. You can also switch modes on and off, and change window times.
-- When the dongle reports that a Monitor My Solar battery plan is managing the battery, the card says so (you can still change settings). It shows when the dongle's Hold mode is running. Both need a dongle firmware that publishes them; the new *Control Mode*, *Hold State* and *Hold Ends* diagnostic sensors appear once it does.
+- When the dongle reports that a Monitor My Solar battery plan is managing the battery, the card says so, and the first edit asks you to confirm **Change anyway**: a manual change can upset the plan, and the plan may change it back. **Cancel** writes nothing. The card asks once per page load. It shows when the dongle's Hold mode is running. Both need a dongle firmware that publishes them; the new *Control Mode*, *Hold State* and *Hold Ends* diagnostic sensors appear once it does.
 - Options: `entity_prefix` (needed only with more than one dongle), `title`, `editable: false` for a view-only card.
 
 #### Live settings (dongle firmware 4.6.0+)
