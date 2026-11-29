@@ -47,6 +47,16 @@ def test_settings_for_code_is_case_and_whitespace_insensitive():
     assert settings_for_code(None) is None
 
 
+def test_matrix_covers_the_fleet_families():
+    """Every family on the fleet has its own row; a missing row silently falls back to
+    the group rules (ciaa only appears in gates, not in the schema's code list)."""
+    for code in ("aaaa", "aaab", "acaa", "acab", "baaa", "baab", "eaab", "faab", "haaa", "haab",
+                 "gaab", "gbaa", "ccaa", "cbaa", "ceaa", "ciaa"):
+        assert code in SETTINGS_BY_FIRMWARE_CODE, code
+    assert "DeltaSOC" in SETTINGS_BY_FIRMWARE_CODE["ciaa"]
+    assert "DeltaSOC" not in SETTINGS_BY_FIRMWARE_CODE["aaaa"]
+
+
 def test_matrix_never_lists_grid_code_or_identity_settings():
     for names in SETTINGS_BY_FIRMWARE_CODE.values():
         for n in names:

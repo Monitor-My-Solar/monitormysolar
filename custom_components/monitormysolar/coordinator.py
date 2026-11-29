@@ -627,7 +627,11 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         # still picks its per-model variant through the group/code tags below; a name with
         # one definition ignores its tags for known codes - they only gate unknown codes.
         uid = entity_def.get("unique_id")
-        if uid in MATRIX_SETTING_NAMES and self.inverter_brand.lower() == "lux":
+        if (
+            uid in MATRIX_SETTING_NAMES
+            and self.inverter_brand.lower() == "lux"
+            and self.get_firmware_group(dongle_id) != "midbox"  # GridBoss keeps its own entity set
+        ):
             offered = settings_for_code(code)
             if offered is not None:
                 if uid not in offered:
