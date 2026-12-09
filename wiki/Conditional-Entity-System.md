@@ -88,6 +88,16 @@ Settings entities are created per inverter model. The integration carries a list
 
 Firmware codes the list does not know fall back to the older first-letter groups (`legacy`, `GEN`, `ac_coupled`, `threephase`, `offgrid`, `midbox`). Grid-code / grid-protection parameters and machine identity settings are never offered in Home Assistant. Some newer entities are disabled by default because writing them from a dongle has not been exercised yet; enable them from the entity settings if you need them.
 
+## Settings that need a newer inverter firmware
+
+A few settings exist only from a given **inverter** firmware onwards (not the dongle's firmware). Their entities are created for the models that can have them, and stay **unavailable** until the inverter reports a new enough firmware through its *Com Version* / *Control Version* sensors. If your inverter is on older firmware the entity shows unavailable rather than letting you write a value the inverter would ignore.
+
+| Setting | Models | Needs |
+|---|---|---|
+| Period 2 / Period 3 copies of the AC charge, charge-first and force-discharge rates, SOC and voltage thresholds (22 number entities) | 12K / FlexBOSS (FAAB) | inverter firmware 2A2B or newer (Com Version ≥ 42 and Control Version ≥ 43) |
+
+On that firmware the inverter uses these per-period values for its second and third time windows; the un-numbered entities only govern period 1.
+
 ## Three-Phase Units (G*** firmware, e.g. GAAB)
 
 Three-phase hybrids are the `threephase` firmware group. On top of the standard entity set they get:

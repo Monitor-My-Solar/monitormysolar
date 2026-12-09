@@ -121,7 +121,17 @@ class InverterNumber(MonitorMySolarEntity, NumberEntity):
     @property
     def available(self) -> bool:
         """Return if entity is available."""
-        # Always return True - we'll use HomeAssistantError for conditional logic
+        # Dongle-firmware features: only once the dongle reports a build that has them.
+        min_fw = self.entity_info.get("min_dongle_fw")
+        if min_fw and self.coordinator.dongle_fw_at_least(self._dongle_id, min_fw) is False:
+            return False
+        # Inverter-firmware features (FlexBOSS period 2/3 parameters): unavailable until the
+        # inverter's version sensors are known AND new enough — a write below the gate would
+        # land in a block the inverter ignores.
+        min_inv = self.entity_info.get("min_inverter_fw")
+        if min_inv and self.coordinator.inverter_fw_at_least(self._dongle_id, min_inv) is not True:
+            return False
+        # Otherwise follow the coordinator - conditional logic raises HomeAssistantError on write
         return self.coordinator.last_update_success
 
     @property

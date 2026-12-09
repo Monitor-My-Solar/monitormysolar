@@ -272,3 +272,96 @@ def test_setting_platforms_honour_disabled_by_default(platform, cls_name, extra)
     assert ent._attr_entity_registry_enabled_default is False
     info.pop("entity_registry_enabled_default")
     assert cls(info, MagicMock(), entry, *extra)._attr_entity_registry_enabled_default is True
+
+
+# ---- FlexBOSS per-period settings (inverter firmware gate) -------------------------------
+
+PERIOD_UIDS = [
+    f"{base}{i}" for i in (1, 2) for base in (
+        "ACChargePowerCMD", "ACChargeSOCLimit", "ACChgStartSOC", "ACChgStartVolt", "ACChgEndVolt",
+        "ForcedChgPowerCMD", "ForcedChgSOCLimit", "ChgFirstEndVolt",
+        "ForcedDischgPowerCMD", "ForcedDischgSOCLimit", "ForceDichgEndVolt",
+    )
+]
+
+
+def _set_inverter_versions(coordinator, dongle_id, com=None, cntl=None):
+    for key, value in (("ComVer", com), ("CntlVer", cntl)):
+        eid = coordinator.build_entity_id("sensor", dongle_id, key)
+        if value is None:
+            coordinator.entities.pop(eid, None)
+        else:
+            coordinator.entities[eid] = value
+
+
+def test_period_settings_are_in_the_matrix_for_the_12k_only():
+    for uid in PERIOD_UIDS:
+        assert uid in SETTINGS_BY_FIRMWARE_CODE["faab"], uid
+        for code in ("faaa", "eaab", "haaa", "ciaa", "gbaa", "aaaa"):
+            assert uid not in SETTINGS_BY_FIRMWARE_CODE[code], (code, uid)
+
+
+def test_period_settings_follow_the_inverter_firmware_gate(coordinator):
+    """Created for a FAAB unit unless its versions are known to be too old; the number
+    entity is unavailable until the versions are known and new enough."""
+    defs = {e["unique_id"]: e for _, e in _lux_defs()}
+    _set_fw(coordinator, "FAAB")
+    gate = defs["ACChgStartSOC1"]["min_inverter_fw"]
+    assert gate == {"ComVer": 42, "CntlVer": 43}
+
+    _set_inverter_versions(coordinator, "d")  # not reported yet
+    assert coordinator.inverter_fw_at_least("d", gate) is None
+    assert coordinator.entity_allowed_for_dongle("d", defs["ACChgStartSOC1"]) is True
+
+    _set_inverter_versions(coordinator, "d", com=42, cntl=43)
+    assert coordinator.inverter_fw_at_least("d", gate) is True
+    for uid in PERIOD_UIDS:
+        assert coordinator.entity_allowed_for_dongle("d", defs[uid]) is True, uid
+
+    _set_inverter_versions(coordinator, "d", com="42", cntl="42")  # strings as the dongle sends them
+    assert coordinator.inverter_fw_at_least("d", gate) is False
+    for uid in PERIOD_UIDS:
+        assert coordinator.entity_allowed_for_dongle("d", defs[uid]) is False, uid
+
+    _set_inverter_versions(coordinator, "d", com=50, cntl=43)
+    _set_fw(coordinator, "EAAB")  # right firmware, wrong model
+    assert coordinator.entity_allowed_for_dongle("d", defs["ACChgStartSOC1"]) is False
+    # period-1 settings never look at the versions
+    _set_inverter_versions(coordinator, "d", com=1, cntl=1)
+    _set_fw(coordinator, "FAAB")
+    assert coordinator.entity_allowed_for_dongle("d", defs["ACChgStartSOC"]) is True
+
+
+def test_period_number_is_unavailable_until_the_inverter_firmware_is_known(coordinator):
+    from custom_components.monitormysolar.number import InverterNumber
+
+    defs = {e["unique_id"]: e for _, e in _lux_defs()}
+    coordinator.last_update_success = True
+    entry = MagicMock()
+    entry.data = {"inverter_brand": "Lux"}
+    coordinator.get_entity_prefix = lambda dongle_id: "test"
+    number = InverterNumber.__new__(InverterNumber)
+    number.coordinator = coordinator
+    number.entity_info = defs["ACChgStartSOC1"]
+    number._dongle_id = "d"
+    _set_inverter_versions(coordinator, "d")
+    assert number.available is False
+    _set_inverter_versions(coordinator, "d", com=42, cntl=42)
+    assert number.available is False
+    _set_inverter_versions(coordinator, "d", com=42, cntl=43)
+    assert number.available is True
+    plain = InverterNumber.__new__(InverterNumber)
+    plain.coordinator = coordinator
+    plain.entity_info = defs["ACChgStartSOC"]
+    plain._dongle_id = "d"
+    _set_inverter_versions(coordinator, "d")
+    assert plain.available is True
+
+
+def test_gbaa_has_no_eps_voltage(coordinator):
+    defs = [e for _, e in _lux_defs() if e["unique_id"] == "EPSVoltageSet"]
+    _set_fw(coordinator, "GBaA")
+    assert "EPSVoltageSet" not in SETTINGS_BY_FIRMWARE_CODE["gbaa"]
+    assert not any(coordinator.entity_allowed_for_dongle("d", d) for d in defs)
+    _set_fw(coordinator, "GAAB")
+    assert sum(coordinator.entity_allowed_for_dongle("d", d) for d in defs) == 1

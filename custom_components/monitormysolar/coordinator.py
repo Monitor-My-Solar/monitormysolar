@@ -286,6 +286,26 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
             return None
         return have >= need
 
+    def inverter_fw_at_least(self, dongle_id: str, minimums: dict):
+        """True / False when the inverter's version sensors are known, None when they aren't yet.
+
+        `minimums` maps a version sensor the dongle publishes for the inverter (ComVer,
+        CntlVer, FWVer, SlaveVer) to the lowest value that has the feature. Every listed
+        sensor must be known and at least its minimum.
+        """
+        if not isinstance(minimums, dict) or not minimums:
+            return True
+        for key, need in minimums.items():
+            raw = self.entities.get(self.build_entity_id("sensor", dongle_id, str(key)))
+            try:
+                have = int(float(str(raw)))
+                need_n = int(float(str(need)))
+            except (TypeError, ValueError):
+                return None
+            if have < need_n:
+                return False
+        return True
+
     def _needs_snapshot(self, version: str) -> bool:
         """Whether a dongle on this firmware needs an explicit full-data snapshot.
 
@@ -630,6 +650,12 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         # unavailable until the dongle reports a new-enough build.
         min_fw = entity_def.get("min_dongle_fw")
         if min_fw and self.dongle_fw_at_least(dongle_id, min_fw) is False:
+            return False
+        # Inverter-firmware features (FlexBOSS period 2/3 parameters): skip when the
+        # inverter's version sensors are KNOWN to be too old. Unknown -> create; the
+        # entity stays unavailable until the versions arrive and are new enough.
+        min_inv = entity_def.get("min_inverter_fw")
+        if min_inv and self.inverter_fw_at_least(dongle_id, min_inv) is False:
             return False
         code = (self.get_firmware_code(dongle_id) or "").strip().lower()
 

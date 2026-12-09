@@ -1,6 +1,14 @@
 # Changelog
 ## Unreleased
 
+#### Added: FlexBOSS time periods 2 and 3 have their own settings
+- **12K / FlexBOSS units (FAAB) on inverter firmware 2A2B or newer get 22 new number entities**, one per value for *Period 2* and *Period 3*: AC Charge Rate (kW), AC Charge Start SOC, AC Charge Stop SOC, AC Charge Start / End (Voltage), Charge First Rate (kW), Charge First Stop SOC, Charge First End (Voltage), Force Discharge Power Rate (kW), Force Discharge SOC Limit and Stop Discharge (Voltage). On that firmware the inverter no longer uses the un-numbered values for the second and third time windows (an integrator found window 2 charging to its own 20 / 100 % thresholds while the entities showed something else). Period 1 keeps the existing entities. The dongle offers these from firmware 4.6.1 (builds 110 S3 / 87 C6).
+- **They stay unavailable until the inverter reports a new enough firmware.** The gate reads the *Com Version* and *Control Version* sensors (at least 42 and 43). Older FAAB firmware reads the whole block as 0, so writing to it would do nothing; the entities say so instead.
+- Settings list regenerated from the Monitor My Solar catalogue: AC-coupled units (BAAA / BAAB) are listed with *AC Charge Start SOC* again (the inverter has it and enforces Start < Stop).
+
+#### Changed
+- **Three-phase GBaA units no longer get *EPS Voltage*.** The inverter maker's app has no EPS voltage setting on that model.
+
 #### Fixed: settings stayed unknown for 5+ minutes after every restart (#116)
 - **Settings entities fill in about 30 seconds after a restart again.** Once the integration had remembered your inverter's firmware code, every restart hit an internal error (`'MonitorMySolar' object has no attribute '_create_entities_for_all_dongles'`). Start-up stopped half way, live data was held back, and settings such as *AC Charge Stop SOC* stayed unknown until a safety timer opened things up minutes later. Battery-control tools such as Predbat could not act on the inverter in that time.
 - **The firmware code is now remembered properly.** It was usually not saved at all, and a changed code was never saved. That is why some installs saw the delay on every restart and others never did.
