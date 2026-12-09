@@ -1,6 +1,10 @@
 # Changelog
 ## Unreleased
 
+#### Fixed: settings stayed unknown for 5+ minutes after every restart (#116)
+- **Settings entities fill in about 30 seconds after a restart again.** Once the integration had remembered your inverter's firmware code, every restart hit an internal error (`'MonitorMySolar' object has no attribute '_create_entities_for_all_dongles'`). Start-up stopped half way, live data was held back, and settings such as *AC Charge Stop SOC* stayed unknown until a safety timer opened things up minutes later. Battery-control tools such as Predbat could not act on the inverter in that time.
+- **The firmware code is now remembered properly.** It was usually not saved at all, and a changed code was never saved. That is why some installs saw the delay on every restart and others never did.
+
 #### Fixed since 4.0.9.0 Beta
 - **No setting disappears unless it genuinely does not apply to your inverter.** 4.0.9.0 removed settings that a model did not have in the per-model list, including some that model really has. The per-model list now only adds settings. Everything your inverter had in 4.0.8.3 comes back, except:
   - *Lead acid Charge Rate (A)* and *Lead Acid Discharge Rate (A)*, on every Lux model. They never showed a value, because the dongle reports these limits as *Charge Current DC(A)* and *Discharge Current DC(A) Lead Acid*. Those two entities carry the values and are now on every model, including 1-phase hybrids (A***) and AC-coupled units (B***), where 4.0.9.0 had dropped them.

@@ -1243,14 +1243,22 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
     
     async def save_firmware_code(self, dongle_id: str, firmware_code: str):
         """Save firmware code to config entry data."""
-        if self._firmware_codes.get(dongle_id) != firmware_code:
-            self._firmware_codes[dongle_id] = firmware_code
+        # Compare with what is PERSISTED, not the in-memory map: the firmware
+        # reply handler sets _firmware_codes before calling this, so the old
+        # in-memory check skipped the write and codes were never saved.
+        self._firmware_codes[dongle_id] = firmware_code
+        persisted = (self.entry.data.get("firmware_codes") or {}).get(dongle_id)
+        if persisted != firmware_code:
             
-            # Update config entry data
-            current_data = self.entry.data.copy()
-            if "firmware_codes" not in current_data:
-                current_data["firmware_codes"] = {}
-            current_data["firmware_codes"][dongle_id] = firmware_code
+            # Update config entry data. Copy the nested dict too: mutating the
+            # entry's own firmware_codes in place made the new data equal the
+            # old, so async_update_entry saw no change and never persisted it
+            # (only the very first save stuck).
+            current_data = dict(self.entry.data)
+            current_data["firmware_codes"] = {
+                **(current_data.get("firmware_codes") or {}),
+                dongle_id: firmware_code,
+            }
             
             # Update the config entry
             self.hass.config_entries.async_update_entry(self.entry, data=current_data)
@@ -1957,6 +1965,23 @@ class MonitorMySolar(DataUpdateCoordinator[None]):
         
         # Update coordinator data
         self.async_set_updated_data(self.entities)
+
+    async def _create_entities_for_all_dongles(self):
+        """Create entities for every dongle whose firmware code is already saved.
+
+        The restart path: request_firmware_codes() skips the MQTT handshake when
+        every code is in the config entry, so nothing else clears the dongles from
+        the pending list. This method was called but never defined (issue #116):
+        the AttributeError aborted async_setup before the startup gate was armed,
+        and data messages were dropped until the failsafe forced it open minutes
+        later — settings entities stayed unknown for 5+ minutes after every restart.
+        """
+        for dongle_id in list(self._dongle_ids):
+            if not self._firmware_codes.get(dongle_id):
+                continue
+            await self._create_entities_for_dongle(dongle_id)
+            if dongle_id in self._pending_dongles:
+                self._pending_dongles.remove(dongle_id)
 
     @callback
     async def async_setup(self):
