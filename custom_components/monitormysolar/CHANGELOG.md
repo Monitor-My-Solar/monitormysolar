@@ -1,6 +1,10 @@
 # Changelog
 ## Unreleased
 
+#### Fixed: voltages set in the EG4 app were refused
+- **AC Charge Start (Voltage) goes up to 57 V.** The old maximum was 52 V, so a unit set to 53 or 54 V in the inverter maker's app showed a value Home Assistant would not let you set again.
+- **12K / FlexBOSS units (FAAB): the *Period 2* and *Period 3* voltages take 40 to 57 V.**
+
 #### Added: FlexBOSS time periods 2 and 3 have their own settings
 - **12K / FlexBOSS units (FAAB) on inverter firmware 2A2B or newer get 22 new number entities**, one per value for *Period 2* and *Period 3*: AC Charge Rate (kW), AC Charge Start SOC, AC Charge Stop SOC, AC Charge Start / End (Voltage), Charge First Rate (kW), Charge First Stop SOC, Charge First End (Voltage), Force Discharge Power Rate (kW), Force Discharge SOC Limit and Stop Discharge (Voltage). On that firmware the inverter no longer uses the un-numbered values for the second and third time windows (an integrator found window 2 charging to its own 20 / 100 % thresholds while the entities showed something else). Period 1 keeps the existing entities. The dongle offers these from firmware 4.6.1 (builds 110 S3 / 87 C6).
 - **They stay unavailable until the inverter reports a new enough firmware.** The gate reads the *Com Version* and *Control Version* sensors (at least 42 and 43). Older FAAB firmware reads the whole block as 0, so writing to it would do nothing; the entities say so instead.
